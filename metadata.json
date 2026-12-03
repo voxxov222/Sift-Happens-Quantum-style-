@@ -1,0 +1,6 @@
+{
+  "name": "Quantum Qubit Universe",
+  "description": "Interactive 3D & WebXR quantum statevector simulator with live Bloch spheres, entanglement threads, wave interference, and quantum ML.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

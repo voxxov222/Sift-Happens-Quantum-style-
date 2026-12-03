@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Quantum Qubit Universe</title>
+    <meta
+      name="description"
+      content="Interactive 3D & WebXR quantum statevector simulator with live Bloch spheres, entanglement threads, wave interference, and quantum ML."
+    />
+    <meta property="og:title" content="Quantum Qubit Universe" />
+    <meta
+      property="og:description"
+      content="Interactive 3D & WebXR quantum statevector simulator with live Bloch spheres, entanglement threads, wave interference, and quantum ML."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/index.css" />
+  </head>
+  <body data-state="ready">
+    <div id="canvas-mount" data-testid="quantum-canvas-mount" aria-label="3D Quantum Qubit Universe viewport"></div>
+    <div id="hud-root"></div>
+    <script type="module" src="/src/index.ts"></script>
+  </body>
+</html>
