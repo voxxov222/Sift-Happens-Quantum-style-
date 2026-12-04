@@ -252,6 +252,41 @@ export class QuantumSimulator {
     }
   }
 
+  setDecoherenceLevel(level: number): void {
+    const factor = Math.max(0.04, 1 - Math.max(0, Math.min(1, level)) * 0.94);
+    this.decoherenceFactor.fill(factor);
+  }
+
+  getPurity(): number {
+    let sumSq = 0;
+    let dampProduct = 1;
+    for (let i = 0; i < this.dim; i++) {
+      const re = this.state[i * 2];
+      const im = this.state[i * 2 + 1];
+      const p = re * re + im * im;
+      sumSq += p * p;
+    }
+    for (let q = 0; q < this.n; q++) {
+      dampProduct *= (0.2 + 0.8 * this.decoherenceFactor[q]);
+    }
+    return Math.max(0, Math.min(1, sumSq * dampProduct));
+  }
+
+  getEntropy(): number {
+    let entropy = 0;
+    for (let i = 0; i < this.dim; i++) {
+      const re = this.state[i * 2];
+      const im = this.state[i * 2 + 1];
+      const p = re * re + im * im;
+      if (p > 1e-12) {
+        entropy -= p * Math.log2(p);
+      }
+    }
+    const purity = this.getPurity();
+    const decoherencePenalty = (1 - purity) * 2.5;
+    return Math.max(0, entropy + decoherencePenalty);
+  }
+
   normalize(): void {
     let normSq = 0;
     for (let i = 0; i < this.dim; i++) {
@@ -408,7 +443,7 @@ export class QuantumSimulator {
     const damp = this.decoherenceFactor[qubit] ?? 1;
     const rx = 2 * rho01Re * damp;
     const ry = -2 * rho01Im * damp;
-    const rz = (rho00 - rho11) * damp + (1 - damp); // T1 pulls mixed center slightly toward |0>
+    const rz = (rho00 - rho11) * damp;
 
     // Clamp inside unit sphere
     const rawLen = Math.hypot(rx, ry, rz);

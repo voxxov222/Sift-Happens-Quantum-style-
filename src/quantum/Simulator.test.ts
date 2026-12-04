@@ -104,3 +104,28 @@ test('Influence mode probability nudge renormalizes and propagates through entan
   // Entangled partner q1 probability of |1> also shifts to 0.80
   assert.ok(Math.abs(sim.getReducedState(1).prob1 - 0.8) < 1e-6);
 });
+
+test('purity and entropy respond to decoherence and Bloch vectors shrink toward origin', () => {
+  const sim = new QuantumSimulator(3);
+  // Initial state is pure |000>
+  assert.strictEqual(sim.getPurity(), 1.0);
+  assert.strictEqual(sim.getEntropy(), 0.0);
+  assert.strictEqual(sim.getReducedState(0).length, 1.0);
+
+  // Apply noise / decoherence
+  sim.setDecoherenceLevel(0.6);
+  const noisyPurity = sim.getPurity();
+  const noisyEntropy = sim.getEntropy();
+  const noisyVector = sim.getReducedState(0);
+
+  assert.ok(noisyPurity < 1.0, `Purity should drop below 1.0, got ${noisyPurity}`);
+  assert.ok(noisyEntropy > 0.0, `Entropy should increase above 0.0, got ${noisyEntropy}`);
+  assert.ok(noisyVector.length < 1.0, `Bloch vector length should shrink below 1.0, got ${noisyVector.length}`);
+  assert.ok(noisyVector.length > 0.1, `Bloch vector length should be scaled by decoherence damp factor`);
+
+  // Max noise
+  sim.setDecoherenceLevel(0.95);
+  const maxNoiseVector = sim.getReducedState(0);
+  assert.ok(maxNoiseVector.length < noisyVector.length, 'Bloch vector should shrink further with higher decoherence');
+});
+

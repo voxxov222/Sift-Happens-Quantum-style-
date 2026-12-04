@@ -224,20 +224,28 @@ body {
 }
 
 .drawer-tabs {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
   border-bottom: 1px solid var(--border-hairline);
-  background: rgba(4, 8, 18, 0.8);
+  background: rgba(4, 8, 18, 0.85);
+  padding: 0 4px;
+  gap: 2px;
+}
+
+.drawer-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .tab-btn {
+  flex-shrink: 0;
   min-height: 40px;
-  padding: 8px 2px;
+  padding: 8px 10px;
   border: none;
   background: transparent;
   color: var(--text-secondary);
   font-family: var(--font-sans);
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 600;
   cursor: pointer;
   border-bottom: 2px solid transparent;
@@ -699,4 +707,19 @@ body {
     padding: 4px 7px;
     font-size: 0.72rem;
   }
+}
+
+.terminal-console {
+  background: rgba(3, 6, 15, 0.95);
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--accent-cyan);
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 120px;
+  overflow-y: auto;
+  margin-top: 8px;
 }

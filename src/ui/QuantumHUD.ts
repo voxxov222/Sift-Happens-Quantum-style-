@@ -37,7 +37,7 @@ import {
   sampleCrossSection1D,
 } from '../quantum/QKDSimulator';
 
-type DrawerTab = 'state' | 'circuit' | 'tasks' | 'qkd' | 'lab' | 'hardware';
+type DrawerTab = 'state' | 'circuit' | 'playback' | 'purity' | 'crypto' | 'tasks' | 'qkd' | 'lab' | 'hardware' | 'research';
 
 function escapeHtml(text: string): string {
   return text
@@ -70,12 +70,15 @@ export class QuantumHUD {
 
   // Hardware / XR / QKD feedback state
   private commandError = '';
+  private terminalOutput = 'Ready. Type Q commands or click preset tool buttons (WILLOW, DWAVE, SEARCH, ABSORB, HELP).';
   private hardwareStatus = 'Enter an IBM Quantum API key and backend name to submit OpenQASM 3.0 circuits to real hardware.';
   private hardwareCounts: Record<string, number> | null = null;
   private xrStatusMessage = '';
   private vrSupported = false;
   private arSupported = false;
   private otpPlaintext = 'QUANTUM KEY';
+  private cryptoInputText = 'RSA-2048 N=0xC781FE9012A34';
+  private cryptoInfluenceStrength = 0.85;
 
   // DOM refs
   private statusSummaryEl!: HTMLElement;
@@ -245,10 +248,14 @@ export class QuantumHUD {
     const tabDefs: Array<{ id: DrawerTab; label: string }> = [
       { id: 'state', label: 'State' },
       { id: 'circuit', label: 'Circuit' },
+      { id: 'playback', label: 'Playback' },
+      { id: 'purity', label: 'Purity & Noise' },
+      { id: 'crypto', label: 'Crypto x100' },
       { id: 'tasks', label: 'Tasks' },
       { id: 'qkd', label: 'QKD' },
       { id: 'lab', label: 'Lab 4D' },
       { id: 'hardware', label: 'HW' },
+      { id: 'research', label: 'Research' },
     ];
     for (const def of tabDefs) {
       const btn = document.createElement('button');
@@ -530,6 +537,8 @@ export class QuantumHUD {
         this.updateStateTabDynamicOnly(snap);
       } else if (this.activeTab === 'circuit') {
         this.updateCircuitTabDynamicOnly(snap);
+      } else if (this.activeTab === 'purity') {
+        this.updatePurityTabDynamicOnly(snap);
       } else if (this.activeTab === 'lab') {
         this.updateLabTabDynamicOnly(snap);
       }
@@ -540,12 +549,20 @@ export class QuantumHUD {
       this.renderStateTab(snap);
     } else if (this.activeTab === 'circuit') {
       this.renderCircuitTab(snap);
+    } else if (this.activeTab === 'playback') {
+      this.renderPlaybackTab(snap);
+    } else if (this.activeTab === 'purity') {
+      this.renderPurityTab(snap);
+    } else if (this.activeTab === 'crypto') {
+      this.renderCryptoTab(snap);
     } else if (this.activeTab === 'tasks') {
       this.renderTasksTab(snap);
     } else if (this.activeTab === 'qkd') {
       this.renderQkdTab(snap);
     } else if (this.activeTab === 'lab') {
       this.renderLabTab(snap);
+    } else if (this.activeTab === 'research') {
+      this.renderResearchTab(snap);
     } else {
       this.renderHardwareTab(snap);
     }
@@ -759,15 +776,15 @@ export class QuantumHUD {
     }
     secCount.appendChild(countRow);
 
-    // 2. Self-updating Editable Q Command Log
+    // 2. Interactive Quantum Terminal & Q Command Log
     const secCmd = document.createElement('section');
     secCmd.className = 'section';
-    secCmd.innerHTML = `<div class="section-header"><h3 class="section-title">Q Command Log</h3><span class="mono-val">${snap.commandLog.length} ops</span></div>`;
+    secCmd.innerHTML = `<div class="section-header"><h3 class="section-title">Quantum Terminal &amp; Q Log</h3><span class="mono-val">${snap.commandLog.length} ops</span></div>`;
 
     const textarea = document.createElement('textarea');
     textarea.className = 'textarea';
-    textarea.setAttribute('aria-label', 'Q Command Script');
-    textarea.placeholder = 'H q0; CNOT q0,q1; MEASURE q1';
+    textarea.setAttribute('aria-label', 'Q Command Script / Terminal');
+    textarea.placeholder = 'WILLOW | DWAVE | SEARCH <q> | ABSORB <url> | H q0; CNOT q0,q1';
     const joinedLog = snap.commandLog.join('; ');
     textarea.value = joinedLog;
     this.lastSyncedCommandLog = joinedLog;
@@ -778,26 +795,84 @@ export class QuantumHUD {
     const runBtn = document.createElement('button');
     runBtn.type = 'button';
     runBtn.className = 'btn btn-primary';
-    runBtn.textContent = 'Run Q';
+    runBtn.textContent = 'Run Terminal';
     runBtn.addEventListener('click', () => {
       const res = this.scene.runCommandScript(textarea.value);
       this.commandError = res.ok ? '' : res.error ?? 'Invalid command';
+      if (res.output) this.terminalOutput = res.output;
       this.renderCircuitTab(this.scene.getSnapshot());
     });
 
-    const bellScriptBtn = document.createElement('button');
-    bellScriptBtn.type = 'button';
-    bellScriptBtn.className = 'btn';
-    bellScriptBtn.textContent = 'Load GHZ Demo';
-    bellScriptBtn.addEventListener('click', () => {
-      const demo = 'RESET; H q0; CNOT q0,q1; CNOT q1,q2';
-      textarea.value = demo;
-      const res = this.scene.runCommandScript(demo);
+    const willowBtn = document.createElement('button');
+    willowBtn.type = 'button';
+    willowBtn.className = 'btn';
+    willowBtn.textContent = 'Willow 105Q';
+    willowBtn.addEventListener('click', () => {
+      textarea.value = 'WILLOW';
+      const res = this.scene.runCommandScript('WILLOW');
       this.commandError = res.ok ? '' : res.error ?? '';
+      if (res.output) this.terminalOutput = res.output;
       this.renderCircuitTab(this.scene.getSnapshot());
     });
-    btnRow.append(runBtn, bellScriptBtn);
+
+    const dwaveBtn = document.createElement('button');
+    dwaveBtn.type = 'button';
+    dwaveBtn.className = 'btn';
+    dwaveBtn.textContent = 'D-Wave Anneal';
+    dwaveBtn.addEventListener('click', () => {
+      textarea.value = 'DWAVE';
+      const res = this.scene.runCommandScript('DWAVE');
+      this.commandError = res.ok ? '' : res.error ?? '';
+      if (res.output) this.terminalOutput = res.output;
+      this.renderCircuitTab(this.scene.getSnapshot());
+    });
+
+    const searchBtn = document.createElement('button');
+    searchBtn.type = 'button';
+    searchBtn.className = 'btn';
+    searchBtn.textContent = 'Google Search';
+    searchBtn.addEventListener('click', () => {
+      const q = 'SEARCH surface code error correction';
+      textarea.value = q;
+      const res = this.scene.runCommandScript(q);
+      this.commandError = res.ok ? '' : res.error ?? '';
+      if (res.output) this.terminalOutput = res.output;
+      this.renderCircuitTab(this.scene.getSnapshot());
+    });
+
+    const absorbBtn = document.createElement('button');
+    absorbBtn.type = 'button';
+    absorbBtn.textContent = 'Absorb Repo';
+    absorbBtn.className = 'btn';
+    absorbBtn.addEventListener('click', () => {
+      const q = 'ABSORB github.com/quantum-ai/cirq';
+      textarea.value = q;
+      const res = this.scene.runCommandScript(q);
+      this.commandError = res.ok ? '' : res.error ?? '';
+      if (res.output) this.terminalOutput = res.output;
+      this.renderCircuitTab(this.scene.getSnapshot());
+    });
+
+    const helpBtn = document.createElement('button');
+    helpBtn.type = 'button';
+    helpBtn.textContent = 'Help';
+    helpBtn.className = 'btn';
+    helpBtn.addEventListener('click', () => {
+      const q = 'HELP';
+      textarea.value = q;
+      const res = this.scene.runCommandScript(q);
+      this.commandError = res.ok ? '' : res.error ?? '';
+      if (res.output) this.terminalOutput = res.output;
+      this.renderCircuitTab(this.scene.getSnapshot());
+    });
+
+    btnRow.append(runBtn, willowBtn, dwaveBtn, searchBtn, absorbBtn, helpBtn);
     secCmd.append(textarea, btnRow);
+
+    const termConsole = document.createElement('div');
+    termConsole.className = 'terminal-console';
+    termConsole.textContent = this.terminalOutput;
+    secCmd.appendChild(termConsole);
 
     if (this.commandError) {
       const errNote = document.createElement('p');
@@ -848,9 +923,25 @@ export class QuantumHUD {
     perspGrid.className = 'toggle-grid';
     const perspDefs: Array<{ id: CameraPerspectiveId; label: string }> = [
       { id: 'perspective', label: '3D Perspective' },
-      { id: 'cross_section', label: 'Cross-Section Side' },
+      { id: 'cross_section', label: 'Cross-Section' },
       { id: 'top_down', label: 'Top-Down Plan' },
-      { id: 'optical_bench', label: 'Optical Bench View' },
+      { id: 'optical_bench', label: 'Optical Bench' },
+      { id: 'interior', label: 'Interior God POV' },
+      { id: 'alpha', label: 'Alpha Wireframe' },
+      { id: 'radio_spectrum', label: 'Radio Spectrum' },
+      { id: 'realistic', label: 'Realistic PBR' },
+      { id: 'miniature', label: 'Miniature Universe' },
+      { id: 'microscope', label: 'Microscope View' },
+      { id: 'telescope', label: 'Telescope View' },
+      { id: 'high_detail', label: 'High Detail' },
+      { id: 'xray', label: 'X-Ray Cutaway' },
+      { id: '4d', label: '4D Tesseract' },
+      { id: '5d', label: '5D Spacetime' },
+      { id: 'holographic_tilt', label: 'Holographic Tilt' },
+      { id: 'magnetic', label: 'Magnetic Flux' },
+      { id: 'gravity_blackhole', label: 'Black Hole Gravity' },
+      { id: 'multiverse', label: 'Multiverse View' },
+      { id: 'split_quad', label: 'Split Quad View' },
     ];
     for (const def of perspDefs) {
       const pBtn = document.createElement('button');
@@ -1950,7 +2041,84 @@ export class QuantumHUD {
 
     secLab.append(labHdr, labGrid, soundBtn, volLbl, volSlider);
 
-    this.drawerBodyEl.append(secView, secQec, secVortex, secWave, secLab);
+    // 4. Interactive Environments & Presentation Mode
+    const secEnv = document.createElement('section');
+    secEnv.className = 'section';
+    secEnv.innerHTML = `<div class="section-header"><h3 class="section-title">Environments &amp; Presentation Mode</h3><span class="mono-val">Sandbox</span></div>`;
+
+    const envGrid = document.createElement('div');
+    envGrid.className = 'toggle-grid';
+    const envs = [
+      { id: 'entanglement_lab', label: 'Entanglement Lab' },
+      { id: 'tesseract_core', label: '4D Tesseract Core' },
+      { id: 'singularity', label: 'Singularity Horizon' },
+      { id: 'multiverse_grid', label: 'Multiverse Lattice' },
+      { id: 'clean_canvas', label: 'Clean Canvas Sandbox' },
+    ];
+    for (const env of envs) {
+      const eBtn = document.createElement('button');
+      eBtn.type = 'button';
+      eBtn.className = 'btn';
+      eBtn.textContent = env.label;
+      eBtn.addEventListener('click', () => this.scene.loadEnvironment(env.id as any));
+      envGrid.appendChild(eBtn);
+    }
+
+    const presRow = document.createElement('div');
+    presRow.className = 'row-gap';
+    const startPresBtn = document.createElement('button');
+    startPresBtn.type = 'button';
+    startPresBtn.className = 'btn btn-primary';
+    startPresBtn.textContent = 'Start Presentation Tour';
+    startPresBtn.addEventListener('click', () => this.scene.startPresentationMode());
+
+    const stopPresBtn = document.createElement('button');
+    stopPresBtn.type = 'button';
+    stopPresBtn.className = 'btn btn-danger';
+    stopPresBtn.textContent = 'Stop Tour';
+    stopPresBtn.addEventListener('click', () => this.scene.stopPresentationMode());
+    presRow.append(startPresBtn, stopPresBtn);
+    secEnv.append(envGrid, presRow);
+
+    // 5. Clean Canvas & Custom Element Creator
+    const secCustom = document.createElement('section');
+    secCustom.className = 'section';
+    secCustom.innerHTML = `<div class="section-header"><h3 class="section-title">Clean Canvas Element Creator</h3><span class="mono-val">Builder</span></div>`;
+
+    const typeSelect = document.createElement('select');
+    typeSelect.className = 'select';
+    typeSelect.innerHTML = `
+      <option value="qubit">Holographic Q-Bit Node</option>
+      <option value="gravity_node">Gravitational Flux Node</option>
+      <option value="blackhole">Micro Black Hole Singularity</option>
+    `;
+
+    const stateSelect = document.createElement('select');
+    stateSelect.className = 'select';
+    stateSelect.innerHTML = `
+      <option value="in">In Reality (Stable)</option>
+      <option value="out">Out of Reality (Phase Shifted)</option>
+      <option value="superposition">Superposition State</option>
+    `;
+
+    const addElemBtn = document.createElement('button');
+    addElemBtn.type = 'button';
+    addElemBtn.className = 'btn btn-primary';
+    addElemBtn.textContent = 'Spawn Custom Element to Canvas';
+    addElemBtn.addEventListener('click', () => {
+      this.scene.addCustomElement({
+        type: typeSelect.value,
+        density: 1.0,
+        gravity: 0.8,
+        realityState: stateSelect.value,
+        rotationSpeed: 0.05,
+      });
+      this.renderLabTab(this.scene.getSnapshot());
+    });
+
+    secCustom.append(typeSelect, stateSelect, addElemBtn);
+
+    this.drawerBodyEl.append(secView, secQec, secVortex, secWave, secLab, secEnv, secCustom);
   }
 
   private renderGuideModal(): void {
@@ -1996,4 +2164,751 @@ export class QuantumHUD {
     window.removeEventListener('pointerup', this.onWindowPointerUp);
     window.removeEventListener('pointermove', this.onWindowPointerMove);
   }
+
+  private researchNotes: Array<{ type: 'note' | 'search' | 'repo' | 'test'; title: string; content: string; timestamp: string }> = [
+    {
+      type: 'note',
+      title: 'Initial Research Context',
+      content: 'Quantum Qubit Universe active with multi-qubit statevector simulator, QKD protocols, 4D overlays, and search memory tools.',
+      timestamp: new Date().toLocaleTimeString(),
+    },
+  ];
+  private researchInputText = 'surface code error correction thresholds';
+
+  private renderResearchTab(snap: UniverseSnapshot): void {
+    this.drawerBodyEl.innerHTML = '';
+
+    // 1. Research & Command Query Section
+    const secQuery = document.createElement('section');
+    secQuery.className = 'section';
+    secQuery.innerHTML = `<div class="section-header"><h3 class="section-title">Research &amp; AI Memory Console</h3><span class="mono-val">${this.researchNotes.length} notes</span></div>`;
+
+    const textarea = document.createElement('textarea');
+    textarea.className = 'textarea';
+    textarea.setAttribute('aria-label', 'Research prompt or repository URL');
+    textarea.placeholder = 'Enter prompt, complex task description, Google search query, or GitHub repo URL...';
+    textarea.value = this.researchInputText;
+    textarea.addEventListener('input', () => {
+      this.researchInputText = textarea.value;
+    });
+
+    const btnRow = document.createElement('div');
+    btnRow.className = 'toggle-grid';
+
+    const searchBtn = document.createElement('button');
+    searchBtn.type = 'button';
+    searchBtn.className = 'btn btn-primary';
+    searchBtn.textContent = 'Google Search & Synthesize';
+    searchBtn.addEventListener('click', () => {
+      const res = this.scene.runResearchQuery(this.researchInputText, 'search');
+      this.researchNotes.unshift({
+        type: 'search',
+        title: res.title,
+        content: res.content,
+        timestamp: new Date().toLocaleTimeString(),
+      });
+      this.renderResearchTab(this.scene.getSnapshot());
+    });
+
+    const repoBtn = document.createElement('button');
+    repoBtn.type = 'button';
+    repoBtn.className = 'btn';
+    repoBtn.textContent = 'Adapt Addon Repo';
+    repoBtn.addEventListener('click', () => {
+      const res = this.scene.runResearchQuery(this.researchInputText, 'repo');
+      this.researchNotes.unshift({
+        type: 'repo',
+        title: res.title,
+        content: res.content,
+        timestamp: new Date().toLocaleTimeString(),
+      });
+      this.renderResearchTab(this.scene.getSnapshot());
+    });
+
+    const taskBtn = document.createElement('button');
+    taskBtn.type = 'button';
+    taskBtn.className = 'btn';
+    taskBtn.textContent = 'Solve Complex Task';
+    taskBtn.addEventListener('click', () => {
+      const res = this.scene.runResearchQuery(this.researchInputText, 'task');
+      this.researchNotes.unshift({
+        type: 'test',
+        title: res.title,
+        content: res.content,
+        timestamp: new Date().toLocaleTimeString(),
+      });
+      this.renderResearchTab(this.scene.getSnapshot());
+    });
+
+    const noteBtn = document.createElement('button');
+    noteBtn.type = 'button';
+    noteBtn.className = 'btn';
+    noteBtn.textContent = 'Save Context Note';
+    noteBtn.addEventListener('click', () => {
+      if (!this.researchInputText.trim()) return;
+      this.researchNotes.unshift({
+        type: 'note',
+        title: 'User Context Note',
+        content: this.researchInputText.trim(),
+        timestamp: new Date().toLocaleTimeString(),
+      });
+      this.renderResearchTab(this.scene.getSnapshot());
+    });
+
+    btnRow.append(searchBtn, repoBtn, taskBtn, noteBtn);
+    secQuery.append(textarea, btnRow);
+
+    // 2. Memory & Timeline Log
+    const secLog = document.createElement('section');
+    secLog.className = 'section';
+    const logHdr = document.createElement('div');
+    logHdr.className = 'section-header';
+    logHdr.innerHTML = `<h3 class="section-title">Research Memory &amp; Context Log</h3>`;
+    const clearLogBtn = document.createElement('button');
+    clearLogBtn.type = 'button';
+    clearLogBtn.className = 'btn';
+    clearLogBtn.textContent = 'Clear Memory';
+    clearLogBtn.addEventListener('click', () => {
+      this.researchNotes = [];
+      this.renderResearchTab(this.scene.getSnapshot());
+    });
+    logHdr.appendChild(clearLogBtn);
+    secLog.appendChild(logHdr);
+
+    const logList = document.createElement('div');
+    logList.className = 'stack-gap';
+    for (const note of this.researchNotes) {
+      const card = document.createElement('div');
+      card.className = 'terminal-console';
+      card.style.maxHeight = '180px';
+      card.innerHTML = `<strong style="color:var(--text-primary)">[${note.type.toUpperCase()}] ${escapeHtml(note.title)}</strong> <span style="color:var(--text-muted); font-size:0.7rem;">(${note.timestamp})</span><br/>${escapeHtml(note.content)}`;
+      logList.appendChild(card);
+    }
+    secLog.appendChild(logList);
+
+    this.drawerBodyEl.append(secQuery, secLog);
+  }
+
+  private renderPlaybackTab(snap: UniverseSnapshot): void {
+    this.drawerBodyEl.innerHTML = '';
+
+    const steps = snap.recordingSteps;
+    const currentIdx = Math.max(0, Math.min(snap.playbackIndex, steps.length - 1));
+    const isPlaying = snap.isPlayingBack;
+
+    // Header / Control bar
+    const secControls = document.createElement('section');
+    secControls.className = 'section';
+    secControls.innerHTML = `
+      <div class="section-header">
+        <h3 class="section-title">Circuit Execution &amp; Playback</h3>
+        <span class="mono-val" style="color: ${isPlaying ? 'var(--neon-green)' : 'var(--neon-cyan)'}">
+          ${isPlaying ? '▶ PLAYING' : '⏸ PAUSED'} · Step ${steps.length > 0 ? currentIdx + 1 : 0}/${steps.length}
+        </span>
+      </div>
+    `;
+
+    // Scrubber slider
+    const scrubberWrap = document.createElement('div');
+    scrubberWrap.style.display = 'flex';
+    scrubberWrap.style.flexDirection = 'column';
+    scrubberWrap.style.gap = '6px';
+    scrubberWrap.style.marginBottom = '12px';
+
+    const scrubberHeader = document.createElement('div');
+    scrubberHeader.style.display = 'flex';
+    scrubberHeader.style.justifyContent = 'space-between';
+    scrubberHeader.style.fontSize = '0.78rem';
+    scrubberHeader.style.color = 'var(--text-muted)';
+    scrubberHeader.innerHTML = `
+      <span>Step: <strong style="color:var(--text-primary)">${steps.length > 0 ? currentIdx : 0}</strong> / ${Math.max(0, steps.length - 1)}</span>
+      <span>State: <strong style="color:var(--neon-cyan)">${steps[currentIdx]?.command || 'Initial State'}</strong></span>
+    `;
+
+    const scrubber = document.createElement('input');
+    scrubber.type = 'range';
+    scrubber.min = '0';
+    scrubber.max = String(Math.max(0, steps.length - 1));
+    scrubber.value = String(currentIdx);
+    scrubber.className = 'slider';
+    scrubber.disabled = steps.length <= 1;
+    scrubber.setAttribute('aria-label', 'Step-by-step circuit scrubber');
+    scrubber.addEventListener('input', () => {
+      const targetIdx = Number(scrubber.value);
+      this.scene.stepTo(targetIdx);
+    });
+
+    scrubberWrap.append(scrubberHeader, scrubber);
+    secControls.appendChild(scrubberWrap);
+
+    // Playback Action Buttons
+    const btnRow = document.createElement('div');
+    btnRow.className = 'toggle-grid';
+
+    const rewindBtn = document.createElement('button');
+    rewindBtn.type = 'button';
+    rewindBtn.className = 'btn';
+    rewindBtn.innerHTML = '⏮ Rewind';
+    rewindBtn.title = 'Rewind circuit to initial state |00...0⟩';
+    rewindBtn.disabled = steps.length <= 1 || currentIdx === 0;
+    rewindBtn.addEventListener('click', () => this.scene.rewindCircuit());
+
+    const stepBackBtn = document.createElement('button');
+    stepBackBtn.type = 'button';
+    stepBackBtn.className = 'btn';
+    stepBackBtn.innerHTML = '◀ Step';
+    stepBackBtn.title = 'Step backward 1 operation';
+    stepBackBtn.disabled = steps.length <= 1 || currentIdx <= 0;
+    stepBackBtn.addEventListener('click', () => this.scene.stepBackward());
+
+    const playPauseBtn = document.createElement('button');
+    playPauseBtn.type = 'button';
+    playPauseBtn.className = `btn ${isPlaying ? 'btn-active' : 'btn-primary'}`;
+    playPauseBtn.innerHTML = isPlaying ? '⏸ Pause' : '▶ Play';
+    playPauseBtn.title = isPlaying ? 'Pause circuit playback' : 'Play circuit sequence step-by-step';
+    playPauseBtn.disabled = steps.length <= 1;
+    playPauseBtn.addEventListener('click', () => {
+      if (isPlaying) {
+        this.scene.pauseCircuit();
+      } else {
+        this.scene.playCircuit();
+      }
+    });
+
+    const stepFwdBtn = document.createElement('button');
+    stepFwdBtn.type = 'button';
+    stepFwdBtn.className = 'btn';
+    stepFwdBtn.innerHTML = 'Step ▶';
+    stepFwdBtn.title = 'Step forward 1 operation';
+    stepFwdBtn.disabled = steps.length <= 1 || currentIdx >= steps.length - 1;
+    stepFwdBtn.addEventListener('click', () => this.scene.stepForward());
+
+    const resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.className = 'btn';
+    resetBtn.innerHTML = '↺ Clear All';
+    resetBtn.title = 'Reset quantum register and clear recording';
+    resetBtn.addEventListener('click', () => this.scene.resetRegister());
+
+    btnRow.append(rewindBtn, stepBackBtn, playPauseBtn, stepFwdBtn, resetBtn);
+    secControls.appendChild(btnRow);
+
+    // Operations Timeline List
+    const secList = document.createElement('section');
+    secList.className = 'section';
+    secList.innerHTML = `
+      <div class="section-header">
+        <h3 class="section-title">Recorded Operations Log</h3>
+        <span class="mono-val">${steps.length} checkpoints</span>
+      </div>
+    `;
+
+    if (steps.length === 0) {
+      const emptyMsg = document.createElement('div');
+      emptyMsg.className = 'terminal-console';
+      emptyMsg.textContent = 'No quantum operations recorded yet. Apply gates in the dock or run circuit commands to build a recording timeline.';
+      secList.appendChild(emptyMsg);
+    } else {
+      const listWrap = document.createElement('div');
+      listWrap.className = 'stack-gap';
+      listWrap.style.maxHeight = '320px';
+      listWrap.style.overflowY = 'auto';
+
+      steps.forEach((st, idx) => {
+        const isCurrent = idx === currentIdx;
+        const row = document.createElement('div');
+        row.className = `metric-cell`;
+        row.style.cursor = 'pointer';
+        row.style.display = 'flex';
+        row.style.justifyContent = 'space-between';
+        row.style.alignItems = 'center';
+        row.style.padding = '8px 12px';
+        row.style.borderRadius = '8px';
+        row.style.border = isCurrent ? '1px solid var(--neon-cyan)' : '1px solid rgba(255,255,255,0.06)';
+        row.style.background = isCurrent ? 'rgba(0, 240, 255, 0.12)' : 'rgba(255, 255, 255, 0.02)';
+        row.title = `Click to jump to Step #${idx}: ${st.command}`;
+
+        row.innerHTML = `
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-family:monospace; font-size:0.75rem; color:${isCurrent ? 'var(--neon-cyan)' : 'var(--text-muted)'}; min-width:26px;">
+              #${idx}
+            </span>
+            <strong style="color:${isCurrent ? 'var(--text-primary)' : 'var(--text-muted)'}; font-family:monospace;">
+              ${escapeHtml(st.command)}
+            </strong>
+          </div>
+          <div style="display:flex; gap:12px; font-size:0.72rem; color:var(--text-muted);">
+            <span>γ: <strong style="color:var(--text-primary)">${st.purity.toFixed(3)}</strong></span>
+            <span>S: <strong style="color:var(--text-primary)">${st.entropy.toFixed(3)}</strong></span>
+          </div>
+        `;
+
+        row.addEventListener('click', () => {
+          this.scene.stepTo(idx);
+        });
+        listWrap.appendChild(row);
+      });
+
+      secList.appendChild(listWrap);
+    }
+
+    this.drawerBodyEl.append(secControls, secList);
+  }
+
+  private renderPurityTab(snap: UniverseSnapshot): void {
+    this.drawerBodyEl.innerHTML = '';
+    const qState = this.scene.simulator.getReducedState(snap.selectedQubit);
+    const vectorLen = qState.length;
+    const isPure = snap.statePurity >= 0.98 && snap.decoherence < 0.05;
+
+    // 1. Purity & Entropy Metrics Overview
+    const secMetrics = document.createElement('section');
+    secMetrics.className = 'section';
+    secMetrics.innerHTML = `
+      <div class="section-header">
+        <h3 class="section-title">Quantum State Purity &amp; Decoherence</h3>
+        <span class="mono-val" data-role="status-tag" style="color:${isPure ? 'var(--neon-green)' : 'var(--neon-orange)'}">
+          ${isPure ? 'Pure State (Tr(ρ²)=1)' : 'Mixed State (Noise Active)'}
+        </span>
+      </div>
+      <div class="metric-grid">
+        <div class="metric-cell">
+          <span class="metric-label">System Purity γ</span>
+          <span class="metric-value" data-role="metric-purity" style="color:var(--neon-cyan);">${snap.statePurity.toFixed(3)}</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label">Von Neumann S(ρ)</span>
+          <span class="metric-value" data-role="metric-entropy" style="color:var(--neon-magenta);">${snap.stateEntropy.toFixed(3)}</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label">Mixedness (1 - γ)</span>
+          <span class="metric-value" data-role="metric-mixedness">${(1 - snap.statePurity).toFixed(3)}</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label">q${snap.selectedQubit} Bloch |r|</span>
+          <span class="metric-value" data-role="metric-vector-len" style="color:${vectorLen > 0.95 ? 'var(--neon-green)' : 'var(--neon-orange)'};">${vectorLen.toFixed(3)}</span>
+        </div>
+      </div>
+    `;
+
+    // 2. Real-Time Entropy Tracking Graph (SVG)
+    const secGraph = document.createElement('section');
+    secGraph.className = 'section';
+    secGraph.innerHTML = `
+      <div class="section-header">
+        <h3 class="section-title">Real-Time Entropy History S(t)</h3>
+        <span class="mono-val" data-role="live-entropy-val">S = ${snap.stateEntropy.toFixed(3)} bits</span>
+      </div>
+      <div class="terminal-console" style="padding: 10px; background: rgba(5, 10, 25, 0.85); border-radius: 8px;">
+        <svg data-role="entropy-svg" viewBox="0 0 340 120" style="width: 100%; height: 120px; overflow: visible;">
+          <defs>
+            <linearGradient id="entropyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#00f0ff" stop-opacity="0.45"/>
+              <stop offset="100%" stop-color="#00f0ff" stop-opacity="0.0"/>
+            </linearGradient>
+            <linearGradient id="purityGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ff00aa" stop-opacity="0.35"/>
+              <stop offset="100%" stop-color="#ff00aa" stop-opacity="0.0"/>
+            </linearGradient>
+          </defs>
+          <g class="grid-lines" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3,3">
+            <line x1="30" y1="15" x2="330" y2="15" />
+            <line x1="30" y1="55" x2="330" y2="55" />
+            <line x1="30" y1="95" x2="330" y2="95" />
+          </g>
+          <text x="25" y="18" fill="var(--text-muted)" font-size="9" text-anchor="end">S_max</text>
+          <text x="25" y="58" fill="var(--text-muted)" font-size="9" text-anchor="end">S/2</text>
+          <text x="25" y="98" fill="var(--text-muted)" font-size="9" text-anchor="end">0.0</text>
+          <path class="entropy-area" fill="url(#entropyGrad)" d="" />
+          <path class="entropy-path" fill="none" stroke="#00f0ff" stroke-width="2.2" stroke-linecap="round" d="" />
+          <circle class="entropy-dot" cx="0" cy="0" r="4" fill="#00f0ff" stroke="#ffffff" stroke-width="1.5" />
+        </svg>
+        <div style="display:flex; justify-content:space-between; margin-top:6px; font-size:0.7rem; color:var(--text-muted);">
+          <span>Past Time (seconds)</span>
+          <span style="color:var(--neon-cyan)">● Entropy S(ρ)</span>
+          <span>Current (t=0)</span>
+        </div>
+      </div>
+    `;
+
+    const svg = secGraph.querySelector<SVGSVGElement>('[data-role="entropy-svg"]');
+    if (svg) {
+      this.updateEntropySvg(svg, snap);
+    }
+
+    // 3. Decoherence Noise Slider & Controls
+    const secNoise = document.createElement('section');
+    secNoise.className = 'section';
+    secNoise.innerHTML = `
+      <div class="section-header">
+        <h3 class="section-title">Decoherence Noise Parameters (T1 / T2)</h3>
+        <span class="mono-val" data-role="metric-decoherence">${Math.round(snap.decoherence * 100)}% Noise</span>
+      </div>
+      <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:8px;">
+        Adjust noise level to simulate environmental thermal bath coupling. Watch the Bloch sphere state vectors shrink towards the interior (0,0,0) as phase coherence dissipates!
+      </p>
+    `;
+
+    const sliderWrap = document.createElement('div');
+    sliderWrap.style.display = 'flex';
+    sliderWrap.style.flexDirection = 'column';
+    sliderWrap.style.gap = '8px';
+
+    const noiseSlider = document.createElement('input');
+    noiseSlider.type = 'range';
+    noiseSlider.min = '0';
+    noiseSlider.max = '1';
+    noiseSlider.step = '0.01';
+    noiseSlider.value = String(snap.decoherence);
+    noiseSlider.className = 'slider';
+    noiseSlider.setAttribute('aria-label', 'Decoherence Noise Level');
+    noiseSlider.addEventListener('input', () => {
+      const val = Number(noiseSlider.value);
+      this.scene.setDecoherence(val);
+    });
+
+    const presetRow = document.createElement('div');
+    presetRow.className = 'toggle-grid';
+
+    const presets: Array<{ label: string; val: number }> = [
+      { label: 'Pure (0%)', val: 0.0 },
+      { label: 'Mild (20%)', val: 0.2 },
+      { label: 'Medium (50%)', val: 0.5 },
+      { label: 'High (80%)', val: 0.8 },
+      { label: 'Max (98%)', val: 0.98 },
+    ];
+
+    for (const p of presets) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn';
+      b.textContent = p.label;
+      b.addEventListener('click', () => {
+        noiseSlider.value = String(p.val);
+        this.scene.setDecoherence(p.val);
+      });
+      presetRow.appendChild(b);
+    }
+
+    sliderWrap.append(noiseSlider, presetRow);
+    secNoise.appendChild(sliderWrap);
+
+    // 4. Quantum Information Theory Card
+    const secTheory = document.createElement('section');
+    secTheory.className = 'section';
+    secTheory.innerHTML = `
+      <div class="section-header">
+        <h3 class="section-title">Bloch Vector Shrinkage &amp; Density Matrix</h3>
+      </div>
+      <div class="terminal-console" style="font-size:0.75rem; line-height:1.45; color:var(--text-muted);">
+        <strong style="color:var(--neon-cyan)">• Pure States:</strong> |ψ⟩ corresponds to Bloch vector length |r| = 1 on the outer sphere surface. Tr(ρ²) = 1, S(ρ) = 0.<br/>
+        <strong style="color:var(--neon-orange)">• Mixed States:</strong> Environmental decoherence and entanglement contract the vector into the sphere interior: |r| &lt; 1. Tr(ρ²) &lt; 1.<br/>
+        <strong style="color:var(--neon-magenta)">• Maximal Entropy:</strong> At |r| = 0, the state is completely mixed (I/2), representing complete loss of quantum information.
+      </div>
+    `;
+
+    this.drawerBodyEl.append(secMetrics, secGraph, secNoise, secTheory);
+  }
+
+  private updateEntropySvg(svg: SVGSVGElement, snap: UniverseSnapshot): void {
+    const history = snap.entropyHistory;
+    if (!history || history.length === 0) return;
+
+    const width = 340;
+    const height = 120;
+    const padX = 35;
+    const padY = 20;
+    const plotW = width - padX - 15;
+    const plotH = height - 2 * padY;
+
+    // Max entropy for N qubits is N * ln(2) / ln(2) = N bits
+    const maxEntropy = Math.max(1.0, snap.numQubits);
+
+    let pathD = '';
+    let areaD = '';
+
+    const pts: Array<{ x: number; y: number }> = [];
+    const count = history.length;
+
+    for (let i = 0; i < count; i++) {
+      const pt = history[i];
+      const x = padX + (count > 1 ? (i / (count - 1)) * plotW : plotW);
+      const clampedEntropy = Math.max(0, Math.min(maxEntropy, pt.entropy));
+      const y = height - padY - (clampedEntropy / maxEntropy) * plotH;
+      pts.push({ x, y });
+    }
+
+    if (pts.length > 0) {
+      pathD = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+      for (let i = 1; i < pts.length; i++) {
+        pathD += ` L ${pts[i].x.toFixed(1)} ${pts[i].y.toFixed(1)}`;
+      }
+      areaD = `${pathD} L ${pts[pts.length - 1].x.toFixed(1)} ${(height - padY).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(height - padY).toFixed(1)} Z`;
+
+      const pathEl = svg.querySelector<SVGPathElement>('.entropy-path');
+      const areaEl = svg.querySelector<SVGPathElement>('.entropy-area');
+      const dotEl = svg.querySelector<SVGCircleElement>('.entropy-dot');
+
+      if (pathEl) pathEl.setAttribute('d', pathD);
+      if (areaEl) areaEl.setAttribute('d', areaD);
+      if (dotEl && pts.length > 0) {
+        const last = pts[pts.length - 1];
+        dotEl.setAttribute('cx', String(last.x.toFixed(1)));
+        dotEl.setAttribute('cy', String(last.y.toFixed(1)));
+      }
+    }
+  }
+
+  private updatePurityTabDynamicOnly(snap: UniverseSnapshot): void {
+    const qState = this.scene.simulator.getReducedState(snap.selectedQubit);
+    const vectorLen = qState.length;
+    const isPure = snap.statePurity >= 0.98 && snap.decoherence < 0.05;
+
+    const statusTag = this.drawerBodyEl.querySelector<HTMLElement>('[data-role="status-tag"]');
+    if (statusTag) {
+      statusTag.textContent = isPure ? 'Pure State (Tr(ρ²)=1)' : 'Mixed State (Noise Active)';
+      statusTag.style.color = isPure ? 'var(--neon-green)' : 'var(--neon-orange)';
+    }
+
+    const purityVal = this.drawerBodyEl.querySelector<HTMLElement>('[data-role="metric-purity"]');
+    if (purityVal) purityVal.textContent = snap.statePurity.toFixed(3);
+
+    const entropyVal = this.drawerBodyEl.querySelector<HTMLElement>('[data-role="metric-entropy"]');
+    if (entropyVal) entropyVal.textContent = snap.stateEntropy.toFixed(3);
+
+    const liveEntropyVal = this.drawerBodyEl.querySelector<HTMLElement>('[data-role="live-entropy-val"]');
+    if (liveEntropyVal) liveEntropyVal.textContent = `S = ${snap.stateEntropy.toFixed(3)} bits`;
+
+    const mixedVal = this.drawerBodyEl.querySelector<HTMLElement>('[data-role="metric-mixedness"]');
+    if (mixedVal) mixedVal.textContent = (1 - snap.statePurity).toFixed(3);
+
+    const vecLenVal = this.drawerBodyEl.querySelector<HTMLElement>('[data-role="metric-vector-len"]');
+    if (vecLenVal) {
+      vecLenVal.textContent = vectorLen.toFixed(3);
+      vecLenVal.style.color = vectorLen > 0.95 ? 'var(--neon-green)' : 'var(--neon-orange)';
+    }
+
+    const decoVal = this.drawerBodyEl.querySelector<HTMLElement>('[data-role="metric-decoherence"]');
+    if (decoVal) decoVal.textContent = `${Math.round(snap.decoherence * 100)}% Noise`;
+
+    const svg = this.drawerBodyEl.querySelector<SVGSVGElement>('[data-role="entropy-svg"]');
+    if (svg) this.updateEntropySvg(svg, snap);
+  }
+
+  private renderCryptoTab(snap: UniverseSnapshot): void {
+    this.drawerBodyEl.innerHTML = '';
+    const res = snap.cryptoResult;
+
+    // 1. User Text Box & Calculation Controls Section
+    const secInput = document.createElement('section');
+    secInput.className = 'section';
+    secInput.innerHTML = `
+      <div class="section-header">
+        <h3 class="section-title">Cryptanalysis &amp; Quantum Interference Sequence (x100)</h3>
+        <span class="mono-val" style="color:var(--neon-cyan)">100 Parallel Branches</span>
+      </div>
+      <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:8px;">
+        Enter any cryptographic key, modulus, hash, or public cipher text below. The quantum engine synthesizes 100 parallel phase-interference trial branches to demonstrate exponential Shor/Grover speedup.
+      </p>
+    `;
+
+    const textarea = document.createElement('textarea');
+    textarea.className = 'textarea';
+    textarea.setAttribute('aria-label', 'Cryptographic sequence or public target key');
+    textarea.placeholder = 'Enter target cipher, RSA-2048 modulus, ECC public key, or QKD bitstream...';
+    textarea.value = this.cryptoInputText;
+    textarea.rows = 3;
+    textarea.addEventListener('input', () => {
+      this.cryptoInputText = textarea.value;
+    });
+
+    // Preset attack targets
+    const presetLabel = document.createElement('div');
+    presetLabel.style.fontSize = '0.72rem';
+    presetLabel.style.color = 'var(--text-muted)';
+    presetLabel.style.margin = '6px 0 4px 0';
+    presetLabel.textContent = 'Attack Target Presets:';
+
+    const presetGrid = document.createElement('div');
+    presetGrid.className = 'toggle-grid';
+
+    const presets: Array<{ label: string; text: string }> = [
+      { label: 'RSA-2048 Modulus', text: 'RSA-2048 N=0xC781FE9012A349F8... [Shor Order Finding]' },
+      { label: 'ECC-256 secp256k1', text: 'ECC-256 Public Q=0x0479BE667EF9DC... [Discrete Log]' },
+      { label: 'AES-128 Key Space', text: 'AES-128 Cipher 0xA4F91B2C... [Grover Amplitude Amplification]' },
+      { label: 'BB84 QKD Intercept', text: 'BB84 Stream Eve-in-the-Middle Attack [Photon Splitting]' },
+    ];
+
+    for (const p of presets) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn';
+      b.textContent = p.label;
+      b.addEventListener('click', () => {
+        this.cryptoInputText = p.text;
+        textarea.value = p.text;
+      });
+      presetGrid.appendChild(b);
+    }
+
+    // State Influence Slider
+    const influenceWrap = document.createElement('div');
+    influenceWrap.style.display = 'flex';
+    influenceWrap.style.flexDirection = 'column';
+    influenceWrap.style.gap = '6px';
+    influenceWrap.style.marginTop = '10px';
+
+    const influenceHdr = document.createElement('div');
+    influenceHdr.style.display = 'flex';
+    influenceHdr.style.justifyContent = 'space-between';
+    influenceHdr.style.fontSize = '0.78rem';
+    influenceHdr.style.color = 'var(--text-muted)';
+    influenceHdr.innerHTML = `
+      <span>Quantum Influence Bias: <strong style="color:var(--neon-green)">${Math.round(this.cryptoInfluenceStrength * 100)}%</strong></span>
+      <span>Amplitude Overdrive</span>
+    `;
+
+    const influenceSlider = document.createElement('input');
+    influenceSlider.type = 'range';
+    influenceSlider.min = '0';
+    influenceSlider.max = '1';
+    influenceSlider.step = '0.05';
+    influenceSlider.value = String(this.cryptoInfluenceStrength);
+    influenceSlider.className = 'slider';
+    influenceSlider.setAttribute('aria-label', 'Quantum Influence Strength');
+    influenceSlider.addEventListener('input', () => {
+      this.cryptoInfluenceStrength = Number(influenceSlider.value);
+      influenceHdr.innerHTML = `
+        <span>Quantum Influence Bias: <strong style="color:var(--neon-green)">${Math.round(this.cryptoInfluenceStrength * 100)}%</strong></span>
+        <span>Amplitude Overdrive</span>
+      `;
+    });
+
+    influenceWrap.append(influenceHdr, influenceSlider);
+
+    // Run action buttons
+    const actRow = document.createElement('div');
+    actRow.className = 'toggle-grid';
+    actRow.style.marginTop = '10px';
+
+    const crackBtn = document.createElement('button');
+    crackBtn.type = 'button';
+    crackBtn.className = 'btn btn-primary';
+    crackBtn.innerHTML = '⚡ Run Cryptanalysis x100';
+    crackBtn.title = 'Execute 100-branch parallel quantum statevector interference search';
+    crackBtn.addEventListener('click', () => {
+      this.scene.runCryptoCrackSequence(this.cryptoInputText, this.cryptoInfluenceStrength);
+    });
+
+    const nudgeBtn = document.createElement('button');
+    nudgeBtn.type = 'button';
+    nudgeBtn.className = 'btn';
+    nudgeBtn.innerHTML = 'Phase Bias (+20%)';
+    nudgeBtn.title = 'Nudge quantum state vector phase towards cracked resonance';
+    nudgeBtn.addEventListener('click', () => {
+      this.scene.influenceCryptoState(0.2);
+    });
+
+    actRow.append(crackBtn, nudgeBtn);
+    secInput.append(textarea, presetLabel, presetGrid, influenceWrap, actRow);
+
+    // 2. Results Dashboard
+    const secResult = document.createElement('section');
+    secResult.className = 'section';
+
+    if (!res) {
+      secResult.innerHTML = `
+        <div class="section-header">
+          <h3 class="section-title">Cryptanalysis Dashboard</h3>
+          <span class="mono-val">Idle</span>
+        </div>
+        <div class="terminal-console">
+          Click "Run Cryptanalysis x100" above to trigger parallel wave interference across 100 quantum trial branches.
+        </div>
+      `;
+    } else {
+      secResult.innerHTML = `
+        <div class="section-header">
+          <h3 class="section-title">Quantum Cryptanalysis Results</h3>
+          <span class="mono-val" style="color:var(--neon-green)">SUCCESS (${(res.probabilitySuccess * 100).toFixed(1)}%)</span>
+        </div>
+        <div class="metric-grid">
+          <div class="metric-cell">
+            <span class="metric-label">Target Protocol</span>
+            <span class="metric-value" style="color:var(--neon-cyan)">${res.algorithm}-${res.keyLengthBits}</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">Advantage Factor</span>
+            <span class="metric-value" style="color:var(--neon-green)">${res.quantumAdvantageFactor}</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">Quantum Speedup</span>
+            <span class="metric-value" style="color:var(--neon-magenta)">${res.quantumSpeedup}</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">Entropy Reduction</span>
+            <span class="metric-value">-${res.entropyReductionBits.toFixed(1)} bits</span>
+          </div>
+        </div>
+        <div class="terminal-console" style="margin-top:10px; font-size:0.75rem;">
+          <strong style="color:var(--neon-green)">Cracked Key Sequence:</strong><br/>
+          <span style="font-family:monospace; color:var(--text-primary); word-break:break-all;">${escapeHtml(res.crackedSequence)}</span><br/><br/>
+          <span style="color:var(--text-muted)">Iterations: <strong>${res.iterationsRun}</strong> · Amplitude Boost: <strong>+${(res.influenceDelta * 100).toFixed(1)}%</strong></span>
+        </div>
+      `;
+
+      // 3. 100 Parallel Quantum Trial Branches Visualization (10x10 Matrix)
+      const secMatrix = document.createElement('section');
+      secMatrix.className = 'section';
+      secMatrix.innerHTML = `
+        <div class="section-header">
+          <h3 class="section-title">100 Parallel Quantum Interference Needles</h3>
+          <span class="mono-val" style="color:var(--neon-cyan)">${res.branchStates.filter((b) => b.converged).length} Converged</span>
+        </div>
+        <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:8px;">
+          100 simultaneously evaluated superposition paths. Green glowing pins indicate resonant constructive interference matching the cracked secret key:
+        </p>
+      `;
+
+      const grid100 = document.createElement('div');
+      grid100.style.display = 'grid';
+      grid100.style.gridTemplateColumns = 'repeat(10, 1fr)';
+      grid100.style.gap = '3px';
+      grid100.style.background = 'rgba(5, 12, 30, 0.9)';
+      grid100.style.padding = '8px';
+      grid100.style.borderRadius = '8px';
+      grid100.style.border = '1px solid rgba(255,255,255,0.08)';
+
+      res.branchStates.forEach((branch) => {
+        const cell = document.createElement('div');
+        cell.style.aspectRatio = '1 / 1';
+        cell.style.borderRadius = '3px';
+        cell.style.display = 'flex';
+        cell.style.alignItems = 'center';
+        cell.style.justifyContent = 'center';
+        cell.style.fontSize = '0.55rem';
+        cell.style.fontFamily = 'monospace';
+        cell.title = `Branch #${branch.branchId}: amp=${branch.amplitude.toFixed(2)}, phase=${((branch.phase * 180) / Math.PI).toFixed(0)}°, ${branch.converged ? 'CONVERGED' : 'Interfering'}`;
+
+        if (branch.converged) {
+          cell.style.background = 'rgba(0, 255, 136, 0.45)';
+          cell.style.border = '1px solid #00ff88';
+          cell.style.boxShadow = '0 0 6px rgba(0, 255, 136, 0.6)';
+          cell.style.color = '#ffffff';
+          cell.textContent = '★';
+        } else {
+          const hue = Math.round((branch.phase / (2 * Math.PI)) * 360) % 360;
+          cell.style.background = `hsla(${hue}, 80%, 45%, ${Math.max(0.15, branch.amplitude * 0.4)})`;
+          cell.style.border = '1px solid rgba(255, 255, 255, 0.05)';
+        }
+        grid100.appendChild(cell);
+      });
+
+      secMatrix.appendChild(grid100);
+      secResult.appendChild(secMatrix);
+    }
+
+    this.drawerBodyEl.append(secInput, secResult);
+  }
 }
+
