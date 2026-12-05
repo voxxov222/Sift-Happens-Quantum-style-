@@ -1,5 +1,6 @@
 import * as xb from 'xrblocks';
 import { AlphaPrimeLab } from './AlphaPrimeLab';
+import { ResearchWorkspace, AlphaFoldLab } from './ResearchWorkspace';
 
 import { SingleGateName } from '../quantum/Simulator';
 import { parseQCommands, toOpenQASM3 } from '../quantum/CommandParser';
@@ -52,6 +53,8 @@ export class QuantumHUD {
   private readonly root: HTMLElement;
   private readonly scene: QuantumUniverseScene;
   private readonly alphaPrime: AlphaPrimeLab;
+  private readonly researchWorkspace: ResearchWorkspace;
+  private readonly alphaFold: AlphaFoldLab;
 
   private activeTab: DrawerTab = 'state';
   private drawerOpen = typeof window === 'undefined' ? true : window.innerWidth > 768;
@@ -103,6 +106,8 @@ export class QuantumHUD {
     this.root = root;
     this.scene = scene;
     this.alphaPrime = new AlphaPrimeLab(() => this.scene.getSnapshot());
+    this.researchWorkspace = new ResearchWorkspace(() => this.scene.getSnapshot());
+    this.alphaFold = new AlphaFoldLab();
     this.buildShell();
     void this.detectWebXRSupport();
 
@@ -240,7 +245,17 @@ export class QuantumHUD {
     alphaBtn.className = 'btn btn-primary';
     alphaBtn.textContent = 'Alpha Prime';
     alphaBtn.addEventListener('click', () => this.alphaPrime.open());
-    actions.append(this.vrBtn, this.arBtn, simBtn, guideBtn, alphaBtn, this.drawerToggleBtn, hideHudBtn);
+    const workspaceBtn = document.createElement('button');
+    workspaceBtn.type = 'button';
+    workspaceBtn.className = 'btn btn-primary';
+    workspaceBtn.textContent = 'Sandbox';
+    workspaceBtn.addEventListener('click', () => this.researchWorkspace.open());
+    const foldBtn = document.createElement('button');
+    foldBtn.type = 'button';
+    foldBtn.className = 'btn btn-primary';
+    foldBtn.textContent = 'Alpha Fold';
+    foldBtn.addEventListener('click', () => this.alphaFold.open());
+    actions.append(this.vrBtn, this.arBtn, simBtn, guideBtn, alphaBtn, workspaceBtn, foldBtn, this.drawerToggleBtn, hideHudBtn);
     topBar.append(brandZone, actions);
 
     // 2. Middle Drawer
@@ -2167,6 +2182,8 @@ export class QuantumHUD {
 
   public dispose(): void {
     this.alphaPrime.dispose();
+    this.researchWorkspace.dispose();
+    this.alphaFold.dispose();
     this.stopAutoTask();
     this.unsubscribe?.();
     window.removeEventListener('keydown', this.onKeyDown);
