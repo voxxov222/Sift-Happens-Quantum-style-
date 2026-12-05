@@ -1,0 +1,9 @@
+export type Vec=[number,number,number];
+export type Config={count:number;power:number;axis:string;vortex:number[];steps:number;handedness:number};
+export type SpinFrame={step:number;phase:string;digit:number|null;states:Vec[]};
+export type SpinResult={config:Config;frames:SpinFrame[];forwardEnd:Vec[];final:Vec[];returnError:number;maxNormError:number;verified:boolean;description:string};
+export function parseDNA(raw:string):{sequence:string;complement:string;reverseComplement:string;counts:Record<string,number>;gc:number;bases:number};
+export function parsePeptide(raw:string):{sequence:string;residues:number;model:string};
+export function parsePDB(raw:string):{chain:string;residue:string;id:string;xyz:Vec}[];
+export function rotate(v:Vec,axis:Vec,angle:number):Vec;
+export function spinExperiment(config:Config):SpinResult;
