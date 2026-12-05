@@ -12,16 +12,16 @@ export async function fingerprint(input:string,signal:AbortSignal,progress:Progr
  check(signal);progress('structure',1,1,'Character structure and fingerprints');
  return {structure:{length:structure.length,distinct:structure.distinct,entropy:structure.entropy,frequency:structure.frequency,runs:structure.runs,period:structure.period,repeats:structure.repeats},bytes:raw.length,sha256:hex(a),sha512:hex(b),publicResearchRoot:hex(root),rootDefinition:'SHA-256(UTF-8(SIFT-PUBLIC-RESEARCH-ID/v1 followed by literal backslash-zero and input))',elapsedMs:performance.now()-start,operations:3};
 }
-export async function avalanche(input:string,count:number,signal:AbortSignal,progress:Progress){
+export async function avalanche(input:string,count:number,signal:AbortSignal,progress:Progress,onSample?:(distance:number)=>void){
  const start=performance.now(),original=enc.encode(input),reference=await digest('SHA-256',original),rows=[] as {bit:number;distance:number}[];
  const limit=Math.min(count,original.length*8);
- for(let i=0;i<limit;i++){check(signal);const changed=original.slice();changed[Math.floor(i/8)]^=1<<(i%8);const h=await digest('SHA-256',changed);rows.push({bit:i,distance:bitDistance(reference,h)});progress('avalanche',i+1,limit,'Single-bit perturbation '+(i+1));if(i%8===0)await wait();}
+ for(let i=0;i<limit;i++){check(signal);const changed=original.slice();changed[Math.floor(i/8)]^=1<<(i%8);const h=await digest('SHA-256',changed);const distance=bitDistance(reference,h);rows.push({bit:i,distance});onSample?.(distance);progress('avalanche',i+1,limit,'Single-bit perturbation '+(i+1));if(i%8===0)await wait();}
  return {rows,averageChangedBits:rows.reduce((s,r)=>s+r.distance,0)/Math.max(1,rows.length),elapsedMs:performance.now()-start,operations:rows.length+1,referenceBits:256};
 }
-export async function collisions(bits:number,limit:number,signal:AbortSignal,progress:Progress){
+export async function collisions(bits:number,limit:number,signal:AbortSignal,progress:Progress,onSample?:(prefix:number)=>void){
  const start=performance.now(),seen=new Map<string,{id:number;digest:string}>(),points=[] as number[];
  let collision:null|{prefix:string;first:{id:number;digest:string};second:{id:number;digest:string}}=null;
- for(let i=0;i<limit;i++){check(signal);const d=hex(await sha('SIFT-SYNTHETIC-COLLISION/v1:'+i));const prefix=d.slice(0,bits/4),first=seen.get(prefix);points.push(parseInt(prefix,16));if(first){collision={prefix,first,second:{id:i,digest:d}};progress('collision',i+1,limit,'Matching truncated prefix found');break;}seen.set(prefix,{id:i,digest:d});if(i%16===0){progress('collision',i+1,limit,'Synthetic digest '+(i+1));await wait();}}
+ for(let i=0;i<limit;i++){check(signal);const d=hex(await sha('SIFT-SYNTHETIC-COLLISION/v1:'+i));const prefix=d.slice(0,bits/4),first=seen.get(prefix);const point=parseInt(prefix,16);points.push(point);onSample?.(point);if(first){collision={prefix,first,second:{id:i,digest:d}};progress('collision',i+1,limit,'Matching truncated prefix found');break;}seen.set(prefix,{id:i,digest:d});if(i%16===0){progress('collision',i+1,limit,'Synthetic digest '+(i+1));await wait();}}
  return {bits,attempts:points.length,points,collision,fullDigestsDiffer:collision?collision.first.digest!==collision.second.digest:null,birthdayApproximation:birthday(bits,points.length),elapsedMs:performance.now()-start,operations:points.length,domain:'Fixed synthetic messages only; independent of submitted input'};
 }
 type ModernSubtle={generateKey:(algorithm:string,extractable:boolean,usages:string[])=>Promise<CryptoKeyPair>;encapsulateKey:(algorithm:string,key:CryptoKey,shared:string,extractable:boolean,usages:string[])=>Promise<{sharedKey:CryptoKey;ciphertext:ArrayBuffer}>;decapsulateKey:(algorithm:string,key:CryptoKey,ciphertext:ArrayBuffer,shared:string,extractable:boolean,usages:string[])=>Promise<CryptoKey>};
