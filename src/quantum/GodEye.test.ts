@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {parseDNA,parsePeptide,spinExperiment} from './GodEye.js';
+test('sequence geometry metadata',()=>{assert.equal(parseDNA('ATGC').reverseComplement,'GCAT');assert.equal(parseDNA('ATGC').gc,.5);assert.equal(parsePeptide('ACDE').residues,4);assert.throws(()=>parseDNA('XYZ'));});
+test('independent spin echo',()=>{const r=spinExperiment({count:8,power:.8,axis:'RADIAL',vortex:[1,2,4,8,7,5],steps:30,handedness:1});assert.equal(r.frames.length,61);assert.ok(r.verified);});
+test('pi X rotation',()=>{const r=spinExperiment({count:1,power:1,axis:'+X',vortex:[9],steps:2,handedness:1});assert.ok(Math.abs(r.forwardEnd[0][2]+1)<1e-12);assert.ok(r.verified);});

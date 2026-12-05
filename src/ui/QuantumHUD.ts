@@ -6,6 +6,8 @@ import { SequenceTimeLab } from './SequenceTimeLab';
 import { CryptoLab } from './CryptoLab';
 import { PostQuantumLab } from './PostQuantumLab';
 import { WillowLab } from './WillowLab';
+import { NeuralSequenceLab } from './NeuralSequenceLab';
+import { GodEyeLab } from './GodEyeLab';
 
 import { SingleGateName } from '../quantum/Simulator';
 import { parseQCommands, toOpenQASM3 } from '../quantum/CommandParser';
@@ -65,6 +67,8 @@ export class QuantumHUD {
   private readonly cryptoLab: CryptoLab;
   private readonly postQuantumLab: PostQuantumLab;
   private readonly willowLab: WillowLab;
+  private readonly neuralSequenceLab: NeuralSequenceLab;
+  private readonly godEyeLab: GodEyeLab;
 
   private activeTab: DrawerTab = 'state';
   private drawerOpen = typeof window === 'undefined' ? true : window.innerWidth > 768;
@@ -123,6 +127,8 @@ export class QuantumHUD {
     this.cryptoLab = new CryptoLab();
     this.postQuantumLab = new PostQuantumLab();
     this.willowLab = new WillowLab();
+    this.neuralSequenceLab = new NeuralSequenceLab();
+    this.godEyeLab = new GodEyeLab();
     this.buildShell();
     void this.detectWebXRSupport();
 
@@ -272,8 +278,8 @@ export class QuantumHUD {
     foldBtn.addEventListener('click', () => this.alphaFold.open());
     const researchSelect = document.createElement('select');
     researchSelect.className='btn btn-primary'; researchSelect.setAttribute('aria-label','Advanced research tools');
-    for(const [value,label] of [['','Research tools ▾'],['sequence','Sequence Observatory'],['equation','Equation Studio'],['geometry','Number Geometry'],['quantum','Quantum Correlations'],['forecast','Follow the Sequence'],['time','Quantum Time & Decay'],['crypto3d','Quantum Cryptography 3D'],['postquantum','Post-Quantum Analysis'],['willow','Willow Quantum Lab']]){const option=document.createElement('option');option.value=value;option.textContent=label;researchSelect.append(option);}
-    researchSelect.addEventListener('change',()=>{const m=researchSelect.value;researchSelect.value='';if(m==='sequence'||m==='equation'||m==='geometry'||m==='quantum')this.advancedResearch.open(m);else if(m==='forecast'||m==='time')this.sequenceTimeLab.open(m);else if(m==='crypto3d')this.cryptoLab.open();else if(m==='postquantum')this.postQuantumLab.open();else if(m==='willow')this.willowLab.open();});
+    for(const [value,label] of [['','Research tools ▾'],['sequence','Sequence Observatory'],['equation','Equation Studio'],['geometry','Number Geometry'],['quantum','Quantum Correlations'],['forecast','Follow the Sequence'],['time','Quantum Time & Decay'],['crypto3d','Quantum Cryptography 3D'],['postquantum','Post-Quantum Analysis'],['willow','Willow Quantum Lab'],['neural','Neural Sequence Mind'],['godeye','God’s Eye Qubit Engine']]){const option=document.createElement('option');option.value=value;option.textContent=label;researchSelect.append(option);}
+    researchSelect.addEventListener('change',()=>{const m=researchSelect.value;researchSelect.value='';if(m==='sequence'||m==='equation'||m==='geometry'||m==='quantum')this.advancedResearch.open(m);else if(m==='forecast'||m==='time')this.sequenceTimeLab.open(m);else if(m==='crypto3d')this.cryptoLab.open();else if(m==='postquantum')this.postQuantumLab.open();else if(m==='willow')this.willowLab.open();else if(m==='neural')this.neuralSequenceLab.open();else if(m==='godeye')this.godEyeLab.open();});
     actions.append(this.vrBtn, this.arBtn, simBtn, guideBtn, alphaBtn, workspaceBtn, foldBtn, researchSelect, this.drawerToggleBtn, hideHudBtn);
     topBar.append(brandZone, actions);
 
@@ -2208,6 +2214,8 @@ export class QuantumHUD {
     this.cryptoLab.dispose();
     this.postQuantumLab.dispose();
     this.willowLab.dispose();
+    this.neuralSequenceLab.dispose();
+    this.godEyeLab.dispose();
     this.stopAutoTask();
     this.unsubscribe?.();
     window.removeEventListener('keydown', this.onKeyDown);
