@@ -1,0 +1,9 @@
+import {QuantumSimulator} from './Simulator.ts';
+import {seeded} from './ControlledLab.ts';
+export function bellTest(shots:number,seed:number,angles:number[],entangled:boolean){
+if(!Number.isInteger(shots)||shots<1||shots>4096||!Number.isInteger(seed)||angles.length!==4||angles.some(a=>!Number.isFinite(a)))throw Error('Invalid settings');
+const random=seeded(seed),settings=[[angles[0],angles[2]],[angles[0],angles[3]],[angles[1],angles[2]],[angles[1],angles[3]]];
+const rows=settings.map(([a,b])=>{const sim=new QuantumSimulator(2);if(entangled){sim.applySingleGate(0,'H');sim.applyCNOT(0,1);}sim.applySingleGate(0,'Ry',-a*Math.PI/180);sim.applySingleGate(1,'Ry',-b*Math.PI/180);const p=Array.from(sim.getProbabilities()),exact=p[0]+p[3]-p[1]-p[2],state=sim.cloneState(),counts=[0,0,0,0];for(let i=0;i<shots;i++){sim.restoreState(state);counts[sim.measureAll(random()).outcome]++;}return {a,b,exact,observed:(counts[0]+counts[3]-counts[1]-counts[2])/shots,counts,probabilities:p};});
+const sum=(key:'exact'|'observed')=>rows[0][key]+rows[1][key]+rows[2][key]-rows[3][key];
+return {shots,seed,angles,entangled,rows,exactS:sum('exact'),observedS:sum('observed'),standardError:Math.sqrt(rows.reduce((s,r)=>s+Math.max(0,1-r.exact*r.exact)/shots,0))};}
+export function ramsey(shots:number,seed:number){if(!Number.isInteger(shots)||shots<1||shots>4096||!Number.isInteger(seed))throw Error('Invalid settings');const sim=new QuantumSimulator(2),random=seeded(seed);return Array.from({length:25},(_,i)=>{const angle=i*15;sim.reset();sim.applySingleGate(0,'H');sim.applySingleGate(0,'Rz',angle*Math.PI/180);sim.applySingleGate(0,'H');const exact=sim.getProbabilities()[0];let zeros=0;for(let j=0;j<shots;j++)if(random()<exact)zeros++;return {angle,exact,observed:zeros/shots,shots,zeros};});}

@@ -1,6 +1,8 @@
 import * as xb from 'xrblocks';
 import { AlphaPrimeLab } from './AlphaPrimeLab';
 import { ResearchWorkspace, AlphaFoldLab } from './ResearchWorkspace';
+import { AdvancedResearch } from './AdvancedResearch';
+import { SequenceTimeLab } from './SequenceTimeLab';
 
 import { SingleGateName } from '../quantum/Simulator';
 import { parseQCommands, toOpenQASM3 } from '../quantum/CommandParser';
@@ -55,6 +57,8 @@ export class QuantumHUD {
   private readonly alphaPrime: AlphaPrimeLab;
   private readonly researchWorkspace: ResearchWorkspace;
   private readonly alphaFold: AlphaFoldLab;
+  private readonly advancedResearch: AdvancedResearch;
+  private readonly sequenceTimeLab: SequenceTimeLab;
 
   private activeTab: DrawerTab = 'state';
   private drawerOpen = typeof window === 'undefined' ? true : window.innerWidth > 768;
@@ -108,6 +112,8 @@ export class QuantumHUD {
     this.alphaPrime = new AlphaPrimeLab(() => this.scene.getSnapshot());
     this.researchWorkspace = new ResearchWorkspace(() => this.scene.getSnapshot());
     this.alphaFold = new AlphaFoldLab();
+    this.advancedResearch = new AdvancedResearch();
+    this.sequenceTimeLab = new SequenceTimeLab();
     this.buildShell();
     void this.detectWebXRSupport();
 
@@ -255,7 +261,11 @@ export class QuantumHUD {
     foldBtn.className = 'btn btn-primary';
     foldBtn.textContent = 'Alpha Fold';
     foldBtn.addEventListener('click', () => this.alphaFold.open());
-    actions.append(this.vrBtn, this.arBtn, simBtn, guideBtn, alphaBtn, workspaceBtn, foldBtn, this.drawerToggleBtn, hideHudBtn);
+    const researchSelect = document.createElement('select');
+    researchSelect.className='btn btn-primary'; researchSelect.setAttribute('aria-label','Advanced research tools');
+    for(const [value,label] of [['','Research tools ▾'],['sequence','Sequence Observatory'],['equation','Equation Studio'],['geometry','Number Geometry'],['quantum','Quantum Correlations'],['forecast','Follow the Sequence'],['time','Quantum Time & Decay']]){const option=document.createElement('option');option.value=value;option.textContent=label;researchSelect.append(option);}
+    researchSelect.addEventListener('change',()=>{const m=researchSelect.value;researchSelect.value='';if(m==='sequence'||m==='equation'||m==='geometry'||m==='quantum')this.advancedResearch.open(m);else if(m==='forecast'||m==='time')this.sequenceTimeLab.open(m);});
+    actions.append(this.vrBtn, this.arBtn, simBtn, guideBtn, alphaBtn, workspaceBtn, foldBtn, researchSelect, this.drawerToggleBtn, hideHudBtn);
     topBar.append(brandZone, actions);
 
     // 2. Middle Drawer
@@ -2184,6 +2194,8 @@ export class QuantumHUD {
     this.alphaPrime.dispose();
     this.researchWorkspace.dispose();
     this.alphaFold.dispose();
+    this.advancedResearch.dispose();
+    this.sequenceTimeLab.dispose();
     this.stopAutoTask();
     this.unsubscribe?.();
     window.removeEventListener('keydown', this.onKeyDown);
