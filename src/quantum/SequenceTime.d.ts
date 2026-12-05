@@ -1,0 +1,6 @@
+export type Gate={kind:'H'|'X'|'Rx'|'Rz'|'CNOT';q:number;target:number;time:number;angle:number};
+export type Config={qubits:number;duration:number;T1:number;Tphi:number;beta:number;wavelength:number;speed:number;amplitude:number;positions:number[];gates:Gate[];initial:'zero'|'one'|'plus'};
+export type Sample={t:number;tau:number;probabilities:number[];excited:number[];coherence:number[];purity:number;trace:number;referenceT1:number;referenceT2:number;wave:number[]};
+export function forecast(values:number[],horizon:number):{values:number[];horizon:number;models:{name:string;mae:number|null;validationCount:number;next:number[]}[];validationCount:number;warning:string};
+export function drawSamples(min:number,max:number,k:number,count:number,seed:number):{min:number;max:number;k:number;count:number;seed:number;rows:number[][];combinations:string;warning:string};
+export function evolve(config:Config):{config:Config;clockFactor:number;gamma:number;T2:number;samples:Sample[];applied:(Gate&{index:number;properTime:number;phase:number})[];finalDensity:{real:number[];imaginary:number[];dimension:number}};

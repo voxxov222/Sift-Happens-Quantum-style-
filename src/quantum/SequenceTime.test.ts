@@ -1,0 +1,7 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {forecast,drawSamples,evolve} from './SequenceTime.js';import type {Config} from './SequenceTime.js';
+test('arithmetic continuation',()=>assert.deepEqual(forecast([2,4,6,8,10,12],3).models[0].next,[14,16,18]));
+test('fair draw combinations and uniqueness',()=>{const r=drawSamples(1,49,6,3,7);assert.equal(r.combinations,'13983816');assert.ok(r.rows.every(x=>new Set(x).size===6));});
+const c:Config={qubits:1,duration:10,T1:10,Tphi:20,beta:0,wavelength:1,speed:1,amplitude:1,positions:[0],gates:[],initial:'one'};
+test('exponential relaxation and proper time',()=>{assert.ok(Math.abs(evolve(c).samples.at(-1)!.excited[0]-Math.exp(-1))<1e-10);assert.ok(Math.abs(evolve({...c,beta:.8}).samples.at(-1)!.tau-6)<1e-10);});
+test('coherence decay',()=>assert.ok(Math.abs(evolve({...c,initial:'plus'}).samples.at(-1)!.coherence[0]-Math.exp(-1))<1e-10));
+test('Bell preparation and trace preservation',()=>{const r=evolve({...c,qubits:2,positions:[0,1],initial:'zero',gates:[{kind:'H',q:0,target:1,time:0,angle:90},{kind:'CNOT',q:0,target:1,time:0,angle:90}]});assert.ok(Math.abs(r.samples[0].probabilities[3]-.5)<1e-10);assert.ok(r.samples.every(s=>Math.abs(s.trace-1)<1e-10));});
