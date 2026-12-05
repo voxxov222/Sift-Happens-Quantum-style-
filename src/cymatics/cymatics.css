@@ -1,0 +1,225 @@
+.cym-root {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  color: #eef4ff;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  pointer-events: none;
+}
+
+.cym-root[hidden] {
+  display: none !important;
+}
+
+.cym-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+  pointer-events: auto;
+}
+
+.cym-top,
+.cym-bench,
+.cym-tools,
+.cym-move {
+  pointer-events: auto;
+}
+
+.cym-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  background: linear-gradient(180deg, rgba(3, 6, 15, 0.88), transparent);
+}
+
+.cym-top small {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  letter-spacing: 0.18em;
+  color: #22d3ee;
+  font-size: 0.68rem;
+}
+
+.cym-top h1 {
+  margin: 2px 0 0;
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+}
+
+.cym-top p {
+  margin: 2px 0 0;
+  color: #9fb2d4;
+  font-size: 0.75rem;
+}
+
+.cym-bench {
+  position: absolute;
+  top: 78px;
+  left: 12px;
+  width: min(280px, calc(100vw - 24px));
+  max-height: min(42vh, 320px);
+  overflow: auto;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  background: rgba(8, 13, 27, 0.88);
+}
+
+.cym-bench h2 {
+  margin: 0 0 8px;
+  font: 600 0.68rem "JetBrains Mono", ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  color: #9fb2d4;
+}
+
+.cym-metrics {
+  margin: 0;
+  white-space: pre-wrap;
+  font: 0.72rem/1.45 "JetBrains Mono", ui-monospace, monospace;
+  color: #eef4ff;
+}
+
+.cym-spark {
+  display: block;
+  width: 100%;
+  height: 72px;
+  margin-top: 8px;
+  border-radius: 8px;
+  background: #050814;
+  border: 1px solid rgba(56, 189, 248, 0.2);
+}
+
+.cym-tools {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  background: rgba(8, 13, 27, 0.9);
+}
+
+.cym-tools > .btn,
+.cym-tools > .cym-tool,
+.cym-tools > .cym-views {
+  /* sliders stay on one scrolling row; keys sit above it */
+}
+
+.cym-keys {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  pointer-events: auto;
+}
+
+.cym-key {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 48px;
+  border-radius: 0 0 7px 7px;
+  border: 1px solid #c5d4ea;
+  background: #f4f0e8;
+  color: #12141c;
+  font: 600 0.62rem "JetBrains Mono", ui-monospace, monospace;
+  cursor: pointer;
+}
+
+.cym-key-black {
+  background: #121722;
+  color: #eef4ff;
+  border-color: #3a4d66;
+  min-height: 38px;
+}
+
+.cym-key.is-on {
+  background: #22d3ee;
+  color: #041018;
+  border-color: #22d3ee;
+}
+
+.cym-tool {
+  flex: 0 0 auto;
+  min-width: 108px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.68rem;
+  color: #9fb2d4;
+}
+
+.cym-tool strong {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  color: #eef4ff;
+  font-weight: 600;
+}
+
+.cym-tool input[type="range"] {
+  width: 140px;
+  accent-color: #22d3ee;
+}
+
+.cym-tool select,
+.cym-views {
+  display: flex;
+  gap: 4px;
+}
+
+.cym-views {
+  flex-wrap: nowrap;
+}
+
+.cym-root .btn {
+  min-height: 36px;
+}
+
+.cym-tool-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  overflow-x: auto;
+}
+
+.cym-move {
+  position: absolute;
+  right: 12px;
+  bottom: 168px;
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  gap: 4px;
+}
+
+.cym-move button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+
+@media (max-width: 768px) {
+  .cym-bench {
+    top: auto;
+    bottom: 230px;
+    max-height: 22vh;
+  }
+
+  .cym-top h1 {
+    font-size: 0.95rem;
+  }
+
+  .cym-move {
+    bottom: 210px;
+  }
+}
