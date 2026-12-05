@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {logicalError,repetition,bloch} from './WillowLab.js';
+test('repetition exact error',()=>{assert.ok(Math.abs(logicalError(3,.1)-.028)<1e-12);assert.ok(logicalError(7,.1)<logicalError(5,.1));assert.equal(logicalError(3,0),0);assert.equal(logicalError(7,1),1);assert.ok(Math.abs(logicalError(9,.5)-.5)<1e-12);});
+test('seed reproducibility',()=>assert.deepEqual(repetition(5,.1,100,7),repetition(5,.1,100,7)));
+test('Bloch gates and norm',()=>{assert.ok(Math.abs(bloch(0,0,'H').p0-.5)<1e-12);assert.equal(bloch(0,0,'X').p1,1);const v=bloch(1,2,'Y');assert.ok(Math.abs(v.x*v.x+v.y*v.y+v.z*v.z-1)<1e-12);});

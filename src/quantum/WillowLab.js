@@ -1,0 +1,7 @@
+export function binomial(n,k){let x=1;for(let i=1;i<=k;i++)x=x*(n-i+1)/i;return x;}
+
+export function logicalError(d,p){if(![1,3,5,7,9].includes(d)||!Number.isFinite(p)||p<0||p>1)throw Error("Invalid repetition-code settings");let sum=0;for(let k=(d+1)/2;k<=d;k++)sum+=binomial(d,k)*p**k*(1-p)**(d-k);return sum;}
+
+export function repetition(d,p,shots,seed){if(!Number.isInteger(shots)||shots<1||shots>20000||!Number.isSafeInteger(seed))throw Error("Invalid shots or seed");const exact=logicalError(d,p);let s=seed>>>0;const rng=()=>{s=(Math.imul(1664525,s)+1013904223)>>>0;return (s+.5)/4294967296;};let errors=0,physical=0;const examples=[];for(let j=0;j<shots;j++){const bits=Array.from({length:d},()=>rng()<p?1:0),count=bits.reduce((a,b)=>a+b,0),failed=count>d/2;physical+=count;errors+=Number(failed);if(j<64)examples.push({bits,syndrome:bits.slice(1).map((b,i)=>b^bits[i]),failed});}return {d,p,shots,seed,exact,observed:errors/shots,errors,physicalRate:physical/(shots*d),standardError:Math.sqrt(exact*(1-exact)/shots),examples};}
+
+export function bloch(theta,phi,gate){if(!Number.isFinite(theta)||!Number.isFinite(phi)||!["I","X","Y","Z","H"].includes(gate))throw Error("Invalid state");let x=Math.sin(theta)*Math.cos(phi),y=Math.sin(theta)*Math.sin(phi),z=Math.cos(theta);if(gate==="X"){y=-y;z=-z;}if(gate==="Y"){x=-x;z=-z;}if(gate==="Z"){x=-x;y=-y;}if(gate==="H"){[x,y,z]=[z,-y,x];}return {x,y,z,p0:(1+z)/2,p1:(1-z)/2};}
