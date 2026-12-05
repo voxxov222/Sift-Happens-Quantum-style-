@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {parseSequence,runNetwork} from './NeuralSequence.js';
+const a=Array.from({length:40},(_,i)=>Math.sin(i*.4)),c={seed:7,width:8,epochs:20,leak:.6,perturbIndex:20,delta:0,mediaGain:0,mediaValue:0};
+test('parse local CSV and JSON',()=>{assert.equal(parseSequence('1 2 3 4 5 6 7 8').length,8);assert.equal(parseSequence('[1,2,3,4,5,6,7,8]')[7],8);});
+test('identical control and causality',()=>{assert.ok(runNetwork(a,c).metrics.identicalControl);const x=runNetwork(a,{...c,delta:2});assert.equal(x.metrics.preInterventionMax,0);assert.ok(x.metrics.maxHiddenRms>0);assert.ok(x.metrics.maxPredictionDelta>0);});
+test('seed reproducibility and holdout',()=>{const x=runNetwork(a,c);assert.deepEqual(x,runNetwork(a,c));assert.equal(x.testCount,12);});
