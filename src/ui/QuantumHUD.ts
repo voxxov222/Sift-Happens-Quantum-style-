@@ -1,4 +1,5 @@
 import * as xb from 'xrblocks';
+import { AlphaPrimeLab } from './AlphaPrimeLab';
 
 import { SingleGateName } from '../quantum/Simulator';
 import { parseQCommands, toOpenQASM3 } from '../quantum/CommandParser';
@@ -50,6 +51,7 @@ function escapeHtml(text: string): string {
 export class QuantumHUD {
   private readonly root: HTMLElement;
   private readonly scene: QuantumUniverseScene;
+  private readonly alphaPrime: AlphaPrimeLab;
 
   private activeTab: DrawerTab = 'state';
   private drawerOpen = typeof window === 'undefined' ? true : window.innerWidth > 768;
@@ -100,6 +102,7 @@ export class QuantumHUD {
   constructor(root: HTMLElement, scene: QuantumUniverseScene) {
     this.root = root;
     this.scene = scene;
+    this.alphaPrime = new AlphaPrimeLab(() => this.scene.getSnapshot());
     this.buildShell();
     void this.detectWebXRSupport();
 
@@ -232,7 +235,12 @@ export class QuantumHUD {
     hideHudBtn.textContent = 'Hide HUD (H)';
     hideHudBtn.addEventListener('click', () => this.toggleHudHidden(true));
 
-    actions.append(this.vrBtn, this.arBtn, simBtn, guideBtn, this.drawerToggleBtn, hideHudBtn);
+    const alphaBtn = document.createElement('button');
+    alphaBtn.type = 'button';
+    alphaBtn.className = 'btn btn-primary';
+    alphaBtn.textContent = 'Alpha Prime';
+    alphaBtn.addEventListener('click', () => this.alphaPrime.open());
+    actions.append(this.vrBtn, this.arBtn, simBtn, guideBtn, alphaBtn, this.drawerToggleBtn, hideHudBtn);
     topBar.append(brandZone, actions);
 
     // 2. Middle Drawer
@@ -2158,6 +2166,7 @@ export class QuantumHUD {
   }
 
   public dispose(): void {
+    this.alphaPrime.dispose();
     this.stopAutoTask();
     this.unsubscribe?.();
     window.removeEventListener('keydown', this.onKeyDown);
