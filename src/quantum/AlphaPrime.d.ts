@@ -1,0 +1,12 @@
+export type Cell={n:number;x:number;y:number};
+export type Point=[number,number,number];
+export type Check={name:string;pass:boolean};
+export type Comparison={observed:number;bestCorrelation:number;bestShiftDegrees:number;rotationFraction:number;shifts:number[]};
+export function spiral(radius:number):Cell[];
+export function modularCycle(multiplier:number,modulus:number,start?:number):{values:number[];repeat:number;period:number;prefix:number};
+export function decimalCycle(divisor:number):{prefix:string;cycle:string};
+export function tetrahedra(depth:number):Point[][];
+export function angularProfile(data:Uint8ClampedArray,width:number,height:number,bins?:number):number[];
+export function correlate(a:number[],b:number[]):number|null;
+export function rotationComparison(a:number[],b:number[]):Comparison|null;
+export function runChecks():Check[];
