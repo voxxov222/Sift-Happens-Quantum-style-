@@ -1,0 +1,9 @@
+export function gcd(a,b){while(b){[a,b]=[b,a%b];}return a;}
+
+export function powMod(a,e,n){let v=1;while(e>0){if(e%2)v=v*a%n;a=a*a%n;e=Math.floor(e/2);}return v;}
+
+export function convergents(y,Q,N){let a=y,b=Q,p0=0,p1=1,q0=1,q1=0,rows=[];while(b){const k=Math.floor(a/b),p=k*p1+p0,q=k*q1+q0;if(q>N)break;rows.push({p,q});[a,b]=[b,a%b];[p0,p1]=[p1,p];[q0,q1]=[q1,q];}return rows;}
+
+export function shor(n,a,offset=0){if(!Number.isInteger(n)||n<3||n>63||!Number.isInteger(a)||a<2||a>=n||!Number.isInteger(offset)||offset<0)throw Error("Use N = 3–63 and 2 ≤ a < N.");const g=gcd(a,n);if(g>1)return {n,a,g,order:0,Q:0,offset:0,sequence:[],distribution:[],peaks:[],factors:[g,n/g],status:"Classical GCD found a factor before period finding."};let order=1,x=a%n;while(x!==1&&order<n){x=x*a%n;order++;}if(x!==1)throw Error("No period found");const Q=2**Math.ceil(Math.log2(n*n)),s=offset%order,M=Math.floor((Q-1-s)/order)+1,distribution=[];for(let y=0;y<Q;y++){const angle=Math.PI*((order*y)%Q)/Q;const denom=Math.sin(angle);const z=Math.abs(denom)<1e-12?M:Math.sin(M*angle)/denom;distribution.push(z*z/(M*Q));}const peaks=distribution.map((p,y)=>({y,p,fractions:convergents(y,Q,n)})).sort((a,b)=>b.p-a.p||a.y-b.y).slice(0,12);let factors=[],status="Odd order: choose another base.";if(order%2===0){const z=powMod(a,order/2,n),u=gcd(z-1,n),v=gcd(z+1,n);factors=Array.from(new Set([u,v].filter(k=>k>1&&k<n)));status=factors.length?"Nontrivial factors verified by division.":"Trivial factors: choose another base.";}return {n,a,g,order,Q,offset:s,sequence:Array.from({length:Math.min(96,order*3)},(_,i)=>powMod(a,i,n)),distribution,peaks,factors,status};}
+
+export function toyCipher(message,key){if(!Array.isArray(message)||!Array.isArray(key)||!key.length||message.length>256||key.length>128||[...message,...key].some(v=>!Number.isInteger(v)||v<0||v>255))throw Error("Invalid toy bytes");return message.map((v,i)=>v^key[i%key.length]);}
