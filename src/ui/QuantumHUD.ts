@@ -73,6 +73,11 @@ export class QuantumHUD {
   private activeTab: DrawerTab = 'state';
   private drawerOpen = typeof window === 'undefined' ? true : window.innerWidth > 768;
   private hudHidden = false;
+  private drawerMinimized = false;
+  private toolbarMode: 'open' | 'minimized' | 'closed' = 'open';
+  private dockMode: 'open' | 'minimized' | 'closed' = 'open';
+  private tabResizeObserver?: ResizeObserver;
+  private syncTabSlider?: () => void;
   private guideOpen = false;
   private rotationAngle = Math.PI / 2;
 
@@ -106,6 +111,15 @@ export class QuantumHUD {
   private dockEl!: HTMLElement;
   private restoreBtn!: HTMLButtonElement;
   private drawerToggleBtn!: HTMLButtonElement;
+  private toolbarEl!: HTMLElement;
+  private dockWrapEl!: HTMLElement;
+  private restoreStrip!: HTMLElement;
+  private restoreToolbar!: HTMLButtonElement;
+  private restoreDrawer!: HTMLButtonElement;
+  private restoreDock!: HTMLButtonElement;
+  private toolbarMinBtn!: HTMLButtonElement;
+  private drawerMinBtn!: HTMLButtonElement;
+  private dockMinBtn!: HTMLButtonElement;
   private vrBtn!: HTMLButtonElement;
   private arBtn!: HTMLButtonElement;
   private modalBackdrop!: HTMLElement;
@@ -201,6 +215,7 @@ export class QuantumHUD {
     // 1. Top Bar
     const topBar = document.createElement('header');
     topBar.className = 'top-bar hud-interactive';
+    this.toolbarEl = topBar;
 
     const brandZone = document.createElement('div');
     brandZone.className = 'brand-zone';
@@ -249,11 +264,8 @@ export class QuantumHUD {
     this.drawerToggleBtn.type = 'button';
     this.drawerToggleBtn.className = 'btn';
     this.drawerToggleBtn.textContent = this.drawerOpen ? 'Hide Panel' : 'Inspector';
-    this.drawerToggleBtn.addEventListener('click', () => {
-      this.drawerOpen = !this.drawerOpen;
-      this.drawerEl.classList.toggle('collapsed', !this.drawerOpen);
-      this.drawerToggleBtn.textContent = this.drawerOpen ? 'Hide Panel' : 'Inspector';
-    });
+    this.drawerToggleBtn.setAttribute('aria-controls', 'quantum-inspector');
+    this.drawerToggleBtn.addEventListener('click', () => this.setDrawerMode(!this.drawerOpen || this.drawerMinimized ? 'open' : 'closed'));
 
     const hideHudBtn = document.createElement('button');
     hideHudBtn.type = 'button';
@@ -281,7 +293,20 @@ export class QuantumHUD {
     for(const [value,label] of [['','Research tools ▾'],['sequence','Sequence Observatory'],['equation','Equation Studio'],['geometry','Number Geometry'],['quantum','Quantum Correlations'],['forecast','Follow the Sequence'],['time','Quantum Time & Decay'],['crypto3d','Quantum Cryptography 3D'],['postquantum','Post-Quantum Analysis'],['willow','Willow Quantum Lab'],['neural','Neural Sequence Mind'],['godeye','God’s Eye Qubit Engine']]){const option=document.createElement('option');option.value=value;option.textContent=label;researchSelect.append(option);}
     researchSelect.addEventListener('change',()=>{const m=researchSelect.value;researchSelect.value='';if(m==='sequence'||m==='equation'||m==='geometry'||m==='quantum')this.advancedResearch.open(m);else if(m==='forecast'||m==='time')this.sequenceTimeLab.open(m);else if(m==='crypto3d')this.cryptoLab.open();else if(m==='postquantum')this.postQuantumLab.open();else if(m==='willow')this.willowLab.open();else if(m==='neural')this.neuralSequenceLab.open();else if(m==='godeye')this.godEyeLab.open();});
     actions.append(this.vrBtn, this.arBtn, simBtn, guideBtn, alphaBtn, workspaceBtn, foldBtn, researchSelect, this.drawerToggleBtn, hideHudBtn);
-    topBar.append(brandZone, actions);
+    const toolbarControls = document.createElement('div');
+    toolbarControls.className = 'hud-window-actions';
+    this.toolbarMinBtn = this.windowButton('−', 'Minimize toolbar', () => this.setToolbarMode(this.toolbarMode === 'minimized' ? 'open' : 'minimized'));
+    toolbarControls.append(this.toolbarMinBtn, this.windowButton('×', 'Close toolbar', () => this.setToolbarMode('closed')));
+    topBar.append(brandZone, actions, toolbarControls);
+
+    // Closed overlays remain independently recoverable without a keyboard.
+    this.restoreStrip = document.createElement('nav');
+    this.restoreStrip.className = 'hud-panel-restore hud-interactive';
+    this.restoreStrip.setAttribute('aria-label', 'Restore closed overlays');
+    this.restoreToolbar = this.windowButton('Show toolbar', 'Restore toolbar', () => this.setToolbarMode('open'));
+    this.restoreDrawer = this.windowButton('Show inspector', 'Restore inspector', () => this.setDrawerMode('open'));
+    this.restoreDock = this.windowButton('Show gates', 'Restore gate controls', () => this.setDockMode('open'));
+    this.restoreStrip.append(this.restoreToolbar, this.restoreDrawer, this.restoreDock);
 
     // 2. Middle Drawer
     const middle = document.createElement('div');
@@ -290,9 +315,21 @@ export class QuantumHUD {
     this.drawerEl = document.createElement('aside');
     this.drawerEl.className = `inspector-drawer hud-interactive${this.drawerOpen ? '' : ' collapsed'}`;
     this.drawerEl.setAttribute('aria-label', 'Quantum Inspector');
+    this.drawerEl.id = 'quantum-inspector';
+    const drawerHeader = document.createElement('div');
+    drawerHeader.className = 'hud-panel-header';
+    const drawerTitle = document.createElement('strong');
+    drawerTitle.textContent = 'Quantum Inspector';
+    const drawerControls = document.createElement('div');
+    drawerControls.className = 'hud-window-actions';
+    this.drawerMinBtn = this.windowButton('−', 'Minimize inspector', () => this.setDrawerMode(this.drawerMinimized ? 'open' : 'minimized'));
+    drawerControls.append(this.drawerMinBtn, this.windowButton('×', 'Close inspector', () => this.setDrawerMode('closed')));
+    drawerHeader.append(drawerTitle, drawerControls);
 
     const tabs = document.createElement('div');
     tabs.className = 'drawer-tabs';
+    tabs.id = 'quantum-inspector-tabs';
+    tabs.setAttribute('aria-label', 'Inspector menu options');
     const tabDefs: Array<{ id: DrawerTab; label: string }> = [
       { id: 'state', label: 'State' },
       { id: 'circuit', label: 'Circuit' },
@@ -317,7 +354,12 @@ export class QuantumHUD {
           b.classList.toggle('active', b.dataset.tab === this.activeTab);
         });
         this.qCommandTextarea = null;
+        this.drawerBodyEl.scrollTop = 0;
         this.renderDrawerTab(this.scene.getSnapshot());
+        const left = btn.offsetLeft - tabs.offsetLeft;
+        if (left < tabs.scrollLeft) tabs.scrollLeft = left;
+        else if (left + btn.offsetWidth > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = left + btn.offsetWidth - tabs.clientWidth;
+        this.syncTabSlider?.();
       });
       tabs.appendChild(btn);
     }
@@ -325,16 +367,62 @@ export class QuantumHUD {
     this.drawerBodyEl = document.createElement('div');
     this.drawerBodyEl.className = 'drawer-body';
 
-    this.drawerEl.append(tabs, this.drawerBodyEl);
+    // A dedicated range slider stays visible even on OSes with auto-hidden scrollbars.
+    const tabNavigation = document.createElement('div');
+    tabNavigation.className = 'drawer-tab-navigation';
+    const prevTab = this.windowButton('◀', 'Scroll inspector tabs left', () => { tabs.scrollLeft -= Math.max(100, tabs.clientWidth * .75); });
+    const nextTab = this.windowButton('▶', 'Scroll inspector tabs right', () => { tabs.scrollLeft += Math.max(100, tabs.clientWidth * .75); });
+    const tabSlider = document.createElement('input');
+    tabSlider.type = 'range';
+    tabSlider.min = '0'; tabSlider.max = '1000'; tabSlider.step = '1'; tabSlider.value = '0';
+    tabSlider.className = 'drawer-scroll-slider';
+    tabSlider.setAttribute('aria-label', 'Scroll inspector menu left or right');
+    tabSlider.setAttribute('aria-controls', tabs.id);
+    this.syncTabSlider = () => {
+      const max = Math.max(0, tabs.scrollWidth - tabs.clientWidth);
+      if (!tabs.clientWidth) return;
+      const pos = Math.max(0, Math.min(max, tabs.scrollLeft));
+      tabSlider.value = String(max ? Math.round(pos / max * 1000) : 0);
+      tabSlider.disabled = max <= 1;
+      prevTab.disabled = pos <= 1;
+      nextTab.disabled = max - pos <= 1;
+      tabSlider.setAttribute('aria-valuetext', `${Math.round(max ? pos / max * 100 : 0)}% scrolled`);
+    };
+    tabSlider.addEventListener('input', () => { tabs.scrollLeft = Number(tabSlider.value) / 1000 * Math.max(0, tabs.scrollWidth - tabs.clientWidth); });
+    tabs.addEventListener('scroll', this.syncTabSlider, { passive: true });
+    if (typeof ResizeObserver !== 'undefined') {
+      this.tabResizeObserver = new ResizeObserver(() => this.syncTabSlider?.());
+      this.tabResizeObserver.observe(tabs);
+    }
+    tabNavigation.append(prevTab, tabSlider, nextTab);
+    const widthControl = document.createElement('label');
+    widthControl.className = 'drawer-width-control';
+    widthControl.textContent = 'Panel width';
+    const widthSlider = document.createElement('input');
+    widthSlider.type = 'range'; widthSlider.min = '300'; widthSlider.max = '760'; widthSlider.step = '10'; widthSlider.value = '370';
+    widthSlider.setAttribute('aria-label', 'Inspector panel width');
+    widthSlider.addEventListener('input', () => { this.drawerEl.style.setProperty('--inspector-width', `${widthSlider.value}px`); this.syncTabSlider?.(); });
+    widthControl.append(widthSlider);
+    this.drawerEl.append(drawerHeader, tabs, tabNavigation, widthControl, this.drawerBodyEl);
     middle.appendChild(this.drawerEl);
 
     // 3. Bottom Dock
     const dockWrap = document.createElement('div');
     dockWrap.className = 'bottom-dock-wrap';
+    this.dockWrapEl = dockWrap;
     this.dockEl = document.createElement('section');
     this.dockEl.className = 'bottom-dock hud-interactive';
     this.dockEl.setAttribute('aria-label', 'Quantum Gate Controls');
-    dockWrap.appendChild(this.dockEl);
+    const dockHeader = document.createElement('div');
+    dockHeader.className = 'hud-panel-header dock-panel-header hud-interactive';
+    const dockTitle = document.createElement('strong');
+    dockTitle.textContent = 'Quantum Gate Controls';
+    const dockControls = document.createElement('div');
+    dockControls.className = 'hud-window-actions';
+    this.dockMinBtn = this.windowButton('−', 'Minimize gate controls', () => this.setDockMode(this.dockMode === 'minimized' ? 'open' : 'minimized'));
+    dockControls.append(this.dockMinBtn, this.windowButton('×', 'Close gate controls', () => this.setDockMode('closed')));
+    dockHeader.append(dockTitle, dockControls);
+    dockWrap.append(dockHeader, this.dockEl);
 
     // 4. Restore HUD button (when hidden)
     this.restoreBtn = document.createElement('button');
@@ -355,8 +443,58 @@ export class QuantumHUD {
       }
     });
 
-    this.root.append(topBar, middle, dockWrap, this.restoreBtn, this.modalBackdrop);
+    this.root.append(topBar, this.restoreStrip, middle, dockWrap, this.restoreBtn, this.modalBackdrop);
+    this.setDrawerMode(this.drawerOpen ? 'open' : 'closed');
+    this.setToolbarMode('open');
+    this.setDockMode('open');
     this.renderGuideModal();
+  }
+
+  private windowButton(text: string, label: string, action: () => void): HTMLButtonElement {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'btn hud-window-btn'; btn.textContent = text;
+    btn.title = label; btn.setAttribute('aria-label', label); btn.addEventListener('click', action);
+    return btn;
+  }
+
+  private setMinButton(btn: HTMLButtonElement, minimized: boolean, name: string): void {
+    const label = `${minimized ? 'Restore' : 'Minimize'} ${name}`;
+    btn.textContent = minimized ? '+' : '−'; btn.title = label;
+    btn.setAttribute('aria-label', label); btn.setAttribute('aria-expanded', String(!minimized));
+  }
+
+  private updateRestoreStrip(): void {
+    this.restoreToolbar.hidden = this.toolbarMode !== 'closed';
+    this.restoreDrawer.hidden = this.drawerOpen;
+    this.restoreDock.hidden = this.dockMode !== 'closed';
+    this.restoreStrip.hidden = this.restoreToolbar.hidden && this.restoreDrawer.hidden && this.restoreDock.hidden;
+  }
+
+  private setToolbarMode(mode: 'open' | 'minimized' | 'closed'): void {
+    this.toolbarMode = mode;
+    this.toolbarEl.hidden = mode === 'closed';
+    this.toolbarEl.classList.toggle('panel-minimized', mode === 'minimized');
+    this.setMinButton(this.toolbarMinBtn, mode === 'minimized', 'toolbar');
+    this.updateRestoreStrip();
+  }
+
+  private setDrawerMode(mode: 'open' | 'minimized' | 'closed'): void {
+    this.drawerOpen = mode !== 'closed'; this.drawerMinimized = mode === 'minimized';
+    this.drawerEl.classList.toggle('collapsed', !this.drawerOpen);
+    this.drawerEl.classList.toggle('panel-minimized', this.drawerMinimized);
+    this.drawerToggleBtn.textContent = mode === 'open' ? 'Hide Panel' : 'Inspector';
+    this.drawerToggleBtn.setAttribute('aria-expanded', String(mode === 'open'));
+    this.setMinButton(this.drawerMinBtn, this.drawerMinimized, 'inspector');
+    this.updateRestoreStrip();
+    if (mode === 'open') this.syncTabSlider?.();
+  }
+
+  private setDockMode(mode: 'open' | 'minimized' | 'closed'): void {
+    this.dockMode = mode;
+    this.dockWrapEl.hidden = mode === 'closed';
+    this.dockWrapEl.classList.toggle('panel-minimized', mode === 'minimized');
+    this.setMinButton(this.dockMinBtn, mode === 'minimized', 'gate controls');
+    this.updateRestoreStrip();
   }
 
   private toggleHudHidden(hidden: boolean): void {
@@ -633,6 +771,7 @@ export class QuantumHUD {
   }
 
   private renderStateTab(snap: UniverseSnapshot): void {
+    const tableScroll = this.drawerBodyEl.querySelector<HTMLElement>('.state-table-scroll')?.scrollLeft ?? 0;
     this.drawerBodyEl.innerHTML = '';
     const qState = this.scene.simulator.getReducedState(snap.selectedQubit);
     const isMixed = qState.length < 0.96;
@@ -747,9 +886,16 @@ export class QuantumHUD {
       tbody.appendChild(tr);
     }
     table.appendChild(tbody);
-    sec4.appendChild(table);
+    const tableWrap = document.createElement('div');
+    tableWrap.className = 'state-table-scroll';
+    tableWrap.tabIndex = 0;
+    tableWrap.setAttribute('role', 'region');
+    tableWrap.setAttribute('aria-label', 'State vector table — scroll horizontally for all columns');
+    tableWrap.appendChild(table);
+    sec4.appendChild(tableWrap);
 
     this.drawerBodyEl.append(sec1, sec2, sec3, sec4);
+    tableWrap.scrollLeft = tableScroll;
   }
 
   private fillHistogramRows(container: HTMLElement, snap: UniverseSnapshot): void {
@@ -2206,6 +2352,7 @@ export class QuantumHUD {
   }
 
   public dispose(): void {
+    this.tabResizeObserver?.disconnect();
     this.alphaPrime.dispose();
     this.researchWorkspace.dispose();
     this.alphaFold.dispose();

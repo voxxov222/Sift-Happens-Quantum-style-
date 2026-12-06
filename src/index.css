@@ -207,7 +207,7 @@ body {
 }
 
 .inspector-drawer {
-  width: 368px;
+  width: var(--inspector-width, 368px);
   max-width: calc(100vw - 32px);
   max-height: 100%;
   background: var(--surface-panel);
@@ -226,16 +226,17 @@ body {
 .drawer-tabs {
   display: flex;
   overflow-x: auto;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: #4495ae #10192b;
   border-bottom: 1px solid var(--border-hairline);
   background: rgba(4, 8, 18, 0.85);
   padding: 0 4px;
   gap: 2px;
 }
 
-.drawer-tabs::-webkit-scrollbar {
-  display: none;
-}
+.drawer-tabs::-webkit-scrollbar { height: 9px; }
+.drawer-tabs::-webkit-scrollbar-track { background: #10192b; }
+.drawer-tabs::-webkit-scrollbar-thumb { background: #4495ae; border-radius: 5px; }
 
 .tab-btn {
   flex-shrink: 0;
@@ -722,4 +723,42 @@ body {
   max-height: 120px;
   overflow-y: auto;
   margin-top: 8px;
+}
+
+/* Independent HUD windows and always-visible inspector navigation. */
+.top-bar { flex-shrink: 0; }
+.top-actions { min-width: 0; }
+.hud-window-actions { display:flex; flex:0 0 auto; align-items:center; gap:4px; }
+.hud-window-btn { min-height:30px; min-width:30px; padding:4px 8px; font-size:.8rem; }
+.hud-panel-header { display:flex; align-items:center; justify-content:space-between; flex-shrink:0; gap:8px; padding:5px 8px; background:rgba(4,8,18,.95); border-bottom:1px solid var(--border-hairline); }
+.hud-panel-header strong { font-size:.72rem; letter-spacing:.03em; color:var(--text-secondary); }
+.hud-panel-restore { display:flex; align-self:flex-end; flex:0 0 auto; gap:5px; margin:4px 16px 0; padding:4px; border:1px solid var(--border-hairline); border-radius:8px; background:var(--surface-panel); flex-wrap:wrap; max-width:calc(100vw - 32px); }
+.hud-panel-restore .btn { font-size:.72rem; }
+.top-bar.panel-minimized .top-actions, .top-bar.panel-minimized .status-summary { display:none; }
+.inspector-drawer.panel-minimized { align-self:flex-start; width:min(var(--inspector-width,368px),100%); }
+.inspector-drawer.panel-minimized .drawer-tabs, .inspector-drawer.panel-minimized .drawer-tab-navigation, .inspector-drawer.panel-minimized .drawer-width-control, .inspector-drawer.panel-minimized .drawer-body { display:none; }
+.drawer-tabs { flex-shrink:0; min-width:0; overscroll-behavior-x:contain; }
+.drawer-tab-navigation { display:flex; align-items:center; gap:7px; padding:3px 7px; background:#0a1324; border-bottom:1px solid var(--border-hairline); flex-shrink:0; }
+.drawer-scroll-slider { flex:1; width:100%; min-width:0; height:20px; margin:0; accent-color:var(--accent-cyan); cursor:ew-resize; }
+.drawer-tab-navigation .btn { min-height:26px; min-width:28px; padding:2px 6px; font-size:.69rem; }
+.drawer-width-control { display:flex; align-items:center; gap:10px; padding:4px 9px; color:var(--text-secondary); font-size:.66rem; flex-shrink:0; }
+.drawer-width-control input { flex:1; min-width:0; accent-color:var(--accent-cyan); }
+.drawer-body { overflow-x:auto; scrollbar-color:#4495ae #10192b; scrollbar-width:thin; }
+.state-table-scroll { max-width:100%; overflow-x:auto; scrollbar-color:#4495ae #10192b; scrollbar-width:thin; }
+.state-table-scroll .sv-table { min-width:335px; white-space:nowrap; }
+.state-table-scroll::-webkit-scrollbar { height:9px; }
+.state-table-scroll::-webkit-scrollbar-thumb { background:#4495ae; border-radius:5px; }
+.state-table-scroll::-webkit-scrollbar-track { background:#10192b; }
+.bottom-dock-wrap { flex-shrink:0; min-height:0; }
+.dock-panel-header { min-width:min(245px,90vw); max-width:96vw; border:1px solid var(--border-hairline); border-radius:9px; margin-bottom:3px; }
+.bottom-dock-wrap.panel-minimized .bottom-dock { display:none; }
+.hud-hidden .bottom-dock-wrap, .hud-hidden .hud-panel-restore { display:none; }
+@media(max-width:768px) {
+  .top-bar > .hud-window-actions { margin-left:auto; }
+  .drawer-width-control { display:none; }
+  .inspector-drawer.panel-minimized { width:100%; }
+  .inspector-drawer { max-height: min(46vh,100%); }
+  .hud-panel-restore { margin:3px 10px 0; max-width:calc(100vw - 20px); }
+  .dock-panel-header { padding:3px 6px; }
+  .hud-window-btn { min-height:28px; }
 }
