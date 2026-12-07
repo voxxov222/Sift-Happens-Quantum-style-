@@ -198,19 +198,16 @@ export class QuantumHUD {
   private buildShell(): void {
     this.root.innerHTML = '';
 
-    // 1. Top Bar
-    const topBar = document.createElement('header');
-    topBar.className = 'top-bar hud-interactive';
+    // 1. 3D Viewport Telemetry & XR Ribbon
+    const topBar = document.createElement('div');
+    topBar.className = 'top-bar hud-top-ribbon hud-interactive';
 
     const brandZone = document.createElement('div');
     brandZone.className = 'brand-zone';
-    const title = document.createElement('h1');
-    title.className = 'brand-title';
-    title.textContent = 'Quantum Qubit Universe';
     this.statusSummaryEl = document.createElement('span');
     this.statusSummaryEl.className = 'status-summary';
     this.statusSummaryEl.textContent = '5 Qubits · Simulated state evolution · q0';
-    brandZone.append(title, this.statusSummaryEl);
+    brandZone.append(this.statusSummaryEl);
 
     const actions = document.createElement('div');
     actions.className = 'top-actions';
@@ -239,7 +236,8 @@ export class QuantumHUD {
     const guideBtn = document.createElement('button');
     guideBtn.type = 'button';
     guideBtn.className = 'btn';
-    guideBtn.textContent = 'What am I looking at?';
+    guideBtn.textContent = '3D Guide';
+    guideBtn.title = 'What am I looking at?';
     guideBtn.addEventListener('click', () => {
       this.guideOpen = true;
       this.renderGuideModal();

@@ -318,6 +318,7 @@ export class QuantumUniverseScene extends xb.Script {
   private disposed = false;
   private contextLost = false;
   private prevThresholdCrossed = false;
+  private resizeObserver?: ResizeObserver;
 
   constructor(isSoftwareGl = false) {
     super();
@@ -402,6 +403,12 @@ export class QuantumUniverseScene extends xb.Script {
     }
 
     window.addEventListener('resize', this.onResize);
+    const parentEl = renderer.domElement.parentElement;
+    if (parentEl && typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => this.onResize());
+      this.resizeObserver.observe(parentEl);
+    }
+    this.onResize();
     this.syncVisualsFromSimulator();
     this.notifyListeners(true);
   }
@@ -411,8 +418,9 @@ export class QuantumUniverseScene extends xb.Script {
     scene: THREE.Scene,
     camera: THREE.Camera
   ): void {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const parentEl = renderer.domElement.parentElement;
+    const w = Math.max(1, parentEl?.clientWidth || window.innerWidth);
+    const h = Math.max(1, parentEl?.clientHeight || window.innerHeight);
     this.composer = new EffectComposer(renderer);
     this.composer.addPass(new RenderPass(scene, camera));
     this.bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.55, 0.45, 0.68);
@@ -1741,14 +1749,27 @@ export class QuantumUniverseScene extends xb.Script {
     }
   };
 
-  private onResize = (): void => {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+  public onResize = (): void => {
+    const renderer = xb.core.renderer as THREE.WebGLRenderer | undefined;
+    const camera = xb.core.camera as THREE.PerspectiveCamera | undefined;
+    const parentEl = renderer?.domElement?.parentElement;
+    const w = Math.max(1, parentEl?.clientWidth || window.innerWidth);
+    const h = Math.max(1, parentEl?.clientHeight || window.innerHeight);
+    if (renderer && !renderer.xr?.isPresenting) {
+      renderer.setSize(w, h, false);
+    }
+    if (camera && 'aspect' in camera) {
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
     if (this.composer) {
       this.composer.setSize(w, h);
     }
     if (this.bloomPass) {
       this.bloomPass.resolution.set(w, h);
+    }
+    if (this.isSoftwareGl && !this.disposed) {
+      xb.core.stepFrame(16);
     }
   };
 
@@ -1882,6 +1903,7 @@ export class QuantumUniverseScene extends xb.Script {
     this.disposed = true;
     window.clearTimeout(this.afterDrawTimer);
     window.removeEventListener('resize', this.onResize);
+    this.resizeObserver?.disconnect();
     const canvas = xb.core.renderer?.domElement;
     if (canvas) {
       canvas.removeEventListener('pointerdown', this.onPointerDown);

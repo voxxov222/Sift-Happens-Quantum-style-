@@ -3,6 +3,7 @@ import * as xb from 'xrblocks';
 import { QuantumUniverseScene, detectSoftwareWebGL } from './scene/QuantumUniverseScene';
 import { QuantumXRController } from './xr/QuantumXRController';
 import { QuantumHUD } from './ui/QuantumHUD';
+import { SuiteShell } from './ui/SuiteShell';
 
 async function bootstrap(): Promise<void> {
   const canvasMount = document.getElementById('canvas-mount');
@@ -41,6 +42,7 @@ async function bootstrap(): Promise<void> {
   await xb.init(options);
 
   const hud = new QuantumHUD(hudRoot, universeScene);
+  const suite = new SuiteShell(universeScene);
   document.body.dataset.state = 'running';
 
   // Expose debug handle on window for verification & inspection
@@ -48,6 +50,7 @@ async function bootstrap(): Promise<void> {
     scene: universeScene,
     xr: xrController,
     hud,
+    suite,
   };
 }
 

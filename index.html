@@ -3,15 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Quantum Qubit Universe</title>
+    <title>Quantum Qubit Universe — Higher Mind Suite</title>
     <meta
       name="description"
-      content="Interactive 3D & WebXR quantum statevector simulator with live Bloch spheres, entanglement threads, wave interference, and quantum ML."
+      content="Interactive 3D & WebXR quantum statevector simulator and Higher Mind Quantum Suite with live Bloch spheres, Bell Arena, Quantum Timelines, Shor period-finding, and technical README."
     />
-    <meta property="og:title" content="Quantum Qubit Universe" />
+    <meta property="og:title" content="Quantum Qubit Universe — Higher Mind Suite" />
     <meta
       property="og:description"
-      content="Interactive 3D & WebXR quantum statevector simulator with live Bloch spheres, entanglement threads, wave interference, and quantum ML."
+      content="Interactive 3D & WebXR quantum statevector simulator and Higher Mind Quantum Suite with live Bloch spheres, entanglement threads, wave interference, and QKD."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -23,9 +23,192 @@
     />
     <link rel="stylesheet" href="/src/index.css" />
   </head>
-  <body data-state="ready">
-    <div id="canvas-mount" data-testid="quantum-canvas-mount" aria-label="3D Quantum Qubit Universe viewport"></div>
-    <div id="hud-root"></div>
+  <body data-state="ready" data-suite-module="home">
+    <div class="suite-app" id="suite-app">
+      <!-- Left Unified Module Rail -->
+      <aside class="suite-rail" aria-label="Higher Mind Quantum Module Navigation">
+        <div>
+          <div class="suite-logo-row">
+            <div class="suite-brand">
+              <div class="suite-orb">SQ</div>
+              <div class="suite-hide-col">
+                <div class="suite-brand-name">Sift Happens</div>
+                <span class="suite-brand-sub">QUANTUM UNIVERSE</span>
+              </div>
+            </div>
+            <button
+              id="suite-collapse"
+              type="button"
+              class="btn suite-collapse-btn"
+              aria-label="Collapse or expand module navigation rail"
+            >
+              ◀
+            </button>
+          </div>
+
+          <nav class="suite-nav" aria-label="Suite Workspace and Modules">
+            <div class="suite-nav-lbl suite-hide-col">Workspace</div>
+            <button type="button" class="suite-nav-btn active" data-app="home">
+              <span class="suite-nav-left">
+                <span class="suite-nav-idx">00</span>
+                <span class="suite-hide-col">Suite Launcher</span>
+              </span>
+              <span class="suite-kbd suite-hide-col">0</span>
+            </button>
+            <button type="button" class="suite-nav-btn" data-app="universe">
+              <span class="suite-nav-left">
+                <span class="suite-nav-idx" style="color: var(--accent-cyan)">3D</span>
+                <span class="suite-hide-col">3D Qubit Universe</span>
+              </span>
+              <span class="suite-kbd suite-hide-col">U</span>
+            </button>
+            <button type="button" class="suite-nav-btn" data-app="readme">
+              <span class="suite-nav-left">
+                <span class="suite-nav-idx" style="color: var(--accent-emerald)">MD</span>
+                <span class="suite-hide-col">README &amp; Visual Docs</span>
+              </span>
+              <span class="suite-kbd suite-hide-col">R</span>
+            </button>
+
+            <div class="suite-nav-lbl suite-hide-col">Quantum Modules</div>
+            <button type="button" class="suite-nav-btn" data-app="studio">
+              <span class="suite-nav-left">
+                <span class="suite-nav-idx" style="color: var(--accent-cyan)">01</span>
+                <span class="suite-hide-col">Quantum Studio</span>
+              </span>
+              <span class="suite-kbd suite-hide-col">1</span>
+            </button>
+            <button type="button" class="suite-nav-btn" data-app="bell">
+              <span class="suite-nav-left">
+                <span class="suite-nav-idx" style="color: var(--accent-amber)">02</span>
+                <span class="suite-hide-col">The Bell Arena</span>
+              </span>
+              <span class="suite-kbd suite-hide-col">2</span>
+            </button>
+            <button type="button" class="suite-nav-btn" data-app="lab">
+              <span class="suite-nav-left">
+                <span class="suite-nav-idx" style="color: var(--accent-emerald)">03</span>
+                <span class="suite-hide-col">Single-Qubit Lab</span>
+              </span>
+              <span class="suite-kbd suite-hide-col">3</span>
+            </button>
+            <button type="button" class="suite-nav-btn" data-app="timelines">
+              <span class="suite-nav-left">
+                <span class="suite-nav-idx" style="color: #c084fc">04</span>
+                <span class="suite-hide-col">Quantum Timelines</span>
+              </span>
+              <span class="suite-kbd suite-hide-col">4</span>
+            </button>
+            <button type="button" class="suite-nav-btn" data-app="shor">
+              <span class="suite-nav-left">
+                <span class="suite-nav-idx" style="color: var(--accent-rose)">05</span>
+                <span class="suite-hide-col">Shor’s Algorithm</span>
+              </span>
+              <span class="suite-kbd suite-hide-col">5</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="suite-hide-col suite-rail-footer">
+          Higher Mind Quantum Suite<br />
+          Press <strong style="color: var(--accent-cyan)">⌘K</strong> to switch modules
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <div class="suite-main">
+        <header class="top-bar suite-top-bar">
+          <div class="brand-zone">
+            <h1 class="brand-title">Quantum Qubit Universe</h1>
+            <span class="status-summary" id="suite-active-title">6 Modules · Real Statevector Engine · Suite Launcher</span>
+          </div>
+          <div class="top-actions">
+            <button type="button" id="suite-cmd-open" class="btn btn-primary">⌘K Quick Switch</button>
+            <button type="button" id="suite-open-readme-top" class="btn">README</button>
+            <button type="button" id="suite-go-home" class="btn">All Modules</button>
+          </div>
+        </header>
+
+        <main class="suite-stage">
+          <!-- 1. Home Launcher Hub -->
+          <section class="suite-home" id="suite-home" aria-label="Suite Launcher">
+            <div class="suite-home-top">
+              <div class="suite-hero">
+                <div>
+                  <h2>Sift Happens · Higher Mind Quantum Suite</h2>
+                  <p>
+                    Unified 3D &amp; WebGL quantum simulation environment combining interactive lab building, Bell non-locality vs. linear ML, single-qubit Bloch circuits, two-path interferometry, Shor’s period-finding lock, and the live 3D Qubit Universe.
+                  </p>
+                </div>
+                <div class="suite-hero-right">
+                  <div class="metrics-strip">
+                    <div class="metric-cell">
+                      <span class="metric-label">MODULES</span>
+                      <span class="metric-value">6 LIVE 3D</span>
+                    </div>
+                    <div class="metric-cell">
+                      <span class="metric-label">SIMULATOR</span>
+                      <span class="metric-value">STATEVECTOR</span>
+                    </div>
+                  </div>
+                  <div class="row-gap">
+                    <button type="button" class="btn btn-primary" id="suite-launch-universe">
+                      Launch 3D Quantum Universe →
+                    </button>
+                    <button type="button" class="btn" id="suite-launch-readme">
+                      Read Technical README
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="suite-grid" id="suite-cards-grid"></div>
+            </div>
+
+            <!-- Quick-Jump Bottom Dock -->
+            <div class="suite-bottom-dock" aria-label="Quick Module Switcher">
+              <span class="dock-label">QUICK DOCK</span>
+              <div class="dock-divider"></div>
+              <button type="button" class="btn btn-gate" data-launch="universe">U · 3D Universe</button>
+              <button type="button" class="btn btn-gate" data-launch="studio">1 · Studio</button>
+              <button type="button" class="btn btn-gate" data-launch="bell">2 · Bell Arena</button>
+              <button type="button" class="btn btn-gate" data-launch="lab">3 · Qubit Lab</button>
+              <button type="button" class="btn btn-gate" data-launch="timelines">4 · Timelines</button>
+              <button type="button" class="btn btn-gate" data-launch="shor">5 · Shor Lock</button>
+              <button type="button" class="btn btn-gate" data-launch="readme">R · README</button>
+            </div>
+          </section>
+
+          <!-- 2. Interactive Module Views (Bell Arena, Lab, Timelines, Shor) -->
+          <section class="suite-scroll-panel hidden" id="suite-module-view" aria-label="Active Quantum Module"></section>
+
+          <!-- 3. Professional README & Documentation Page -->
+          <section class="suite-scroll-panel hidden" id="suite-readme-view" aria-label="Documentation and README"></section>
+
+          <!-- 4. Live 3D Three.js + WebXR Universe Viewport & HUD -->
+          <div class="universe-viewport-wrap viewport-inactive" id="universe-viewport-wrap">
+            <div id="suite-studio-overlay" class="hidden"></div>
+            <div id="canvas-mount" data-testid="quantum-canvas-mount" aria-label="3D Quantum Qubit Universe viewport"></div>
+            <div id="hud-root"></div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- Command Palette -->
+    <div class="suite-cmd-modal hidden" id="suite-cmd-modal" role="dialog" aria-label="Quick Switch Modules">
+      <div class="suite-cmd-box">
+        <input
+          id="suite-cmd-input"
+          class="suite-cmd-input"
+          type="text"
+          aria-label="Filter quantum modules"
+          placeholder="Jump to module (Universe, Studio, Bell Arena, Lab, Timelines, Shor, README)..."
+        />
+        <div class="suite-cmd-list" id="suite-cmd-list"></div>
+      </div>
+    </div>
+
     <script type="module" src="/src/index.ts"></script>
   </body>
 </html>
