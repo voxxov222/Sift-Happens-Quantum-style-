@@ -1,0 +1,59 @@
+.suite-home {background:linear-gradient(155deg,#0a1324,#040811 55%); container-type:inline-size}
+.suite-home-top {min-width:0}
+.orbital {
+  display:grid; grid-template-columns: 41% 59%; align-items:center;
+  border:1px solid #304359; border-radius:20px; overflow:hidden;
+  background:radial-gradient(ellipse at 72% 45%,#122438,transparent 50%),#070e19;
+  box-shadow:0 14px 45px #0004;
+}
+.orb-copy {padding:32px 0 32px clamp(20px,3cqw,48px)}
+.orb-copy small,.orb-heading,.orb-key {
+  font:600 11px var(--font-mono); letter-spacing:.14em; color:#6ce1ff
+}
+.orb-copy h2 {font-size:clamp(32px,4.6cqw,68px);letter-spacing:-.055em;line-height:1.05;margin:16px 0}
+.orb-copy p {color:#b1c3dc;font-size:14px;max-width:34ch;line-height:1.6}
+.orb-options,.orb-actions,.orb-tools,.orb-tools label {display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.orb-options button,.orb-tools button {
+  font:500 13px var(--font-mono);cursor:pointer;background:#0b182a;
+  border:1px solid #35465d;border-radius:8px;color:#dae9ff;min-height:36px;padding:6px 12px
+}
+.orbital button:hover,.orb-options [aria-pressed=true] {border-color:#70eaff;color:#86eeff;background:#12324a}
+.orb-copy output {display:block;white-space:pre-wrap;font:12px var(--font-mono);color:#b8cfe4;margin:14px 0 22px}
+.orb-actions .btn-primary {background:#82e8ff;color:#021424;padding:12px 16px;border:none}
+.orb-stage {position:relative;height:clamp(390px,40cqw,550px);background:radial-gradient(#8ac7f628 .8px, transparent 1px) center/22px 22px}
+.orb-stage:before {
+  content:"";position:absolute;inset:12% 0;margin:auto;height:76%;aspect-ratio:1;
+  border-radius:50%;border:1px solid #9cc4ec24;
+  background:repeating-radial-gradient(circle,#99caff17 0 1px,transparent 1px 25%);
+  outline:1px dashed #a8ceff22;outline-offset:10px;pointer-events:none
+}
+.orb-stage canvas {position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+.orb-stage canvas:active {cursor:grabbing}
+.orb-key {position:absolute;right:18px;top:16px;font-size:14px;pointer-events:none}
+.orb-key span {color:#ff9574;margin-left:8px}
+.orb-tools {position:absolute;bottom:12px;left:0;right:0;justify-content:center;color:#bfd1eb;font:11px var(--font-mono)}
+.orb-tools button {font-size:11px;padding:4px 9px}
+.orb-tools input {width:clamp(55px,9cqw,130px);accent-color:#73e7ff}
+.orb-heading {margin-top:10px;text-transform:uppercase;color:#b6c8e3}
+.suite-home .suite-grid {grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr))}
+.suite-home .suite-card {background:linear-gradient(135deg,#111e32,#080f1c);border-color:#263751;padding:21px;gap:18px}
+.suite-home .suite-card:hover {border-color:#69dfff;box-shadow:0 5px 24px #39baf21a}
+.suite-home .suite-card h3 {font-size:18px;letter-spacing:-.025em}
+.suite-home .suite-card p {font-size:13px;line-height:1.65}
+@container (max-width: 740px) {
+  .orbital {grid-template-columns:100%;background:radial-gradient(ellipse at 50% 74%,#122438,transparent 50%),#070e19}
+  .orb-copy {padding:20px 15px 0}
+  .orb-copy h2 {margin:8px 0}
+  .orb-copy p {max-width:none;margin:8px 0 12px;font-size:13px}
+  .orb-copy output {margin:10px 0}
+  .orb-stage {height:clamp(285px,92cqw,400px)}
+  .orb-options button {padding:5px 8px}
+  .orb-actions .btn {font-size:11px;padding:9px}
+}
+@media(max-width:600px) {
+  .suite-top-bar {padding:8px;gap:5px;flex-wrap:wrap}
+  .suite-top-bar .top-actions {display:flex;gap:4px;flex-wrap:wrap}
+  .suite-top-bar .btn {font-size:10px;padding:6px}
+  .suite-top-bar .status-summary {display:none}
+  .suite-home .suite-bottom-dock {flex-wrap:wrap}
+}

@@ -22,6 +22,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/src/index.css" />
+    <link rel="stylesheet" href="/src/orbital.css" />
   </head>
   <body data-state="ready" data-suite-module="home">
     <div class="suite-app" id="suite-app">
@@ -133,35 +134,34 @@
           <!-- 1. Home Launcher Hub -->
           <section class="suite-home" id="suite-home" aria-label="Suite Launcher">
             <div class="suite-home-top">
-              <div class="suite-hero">
-                <div>
-                  <h2>Sift Happens · Higher Mind Quantum Suite</h2>
-                  <p>
-                    Unified 3D &amp; WebGL quantum simulation environment combining interactive lab building, Bell non-locality vs. linear ML, single-qubit Bloch circuits, two-path interferometry, Shor’s period-finding lock, and the live 3D Qubit Universe.
-                  </p>
-                </div>
-                <div class="suite-hero-right">
-                  <div class="metrics-strip">
-                    <div class="metric-cell">
-                      <span class="metric-label">MODULES</span>
-                      <span class="metric-value">6 LIVE 3D</span>
-                    </div>
-                    <div class="metric-cell">
-                      <span class="metric-label">SIMULATOR</span>
-                      <span class="metric-value">STATEVECTOR</span>
-                    </div>
+              <section class="orbital" aria-label="Hydrogen orbital explorer">
+                <div class="orb-copy">
+                  <small>H  /  01 &nbsp; · &nbsp; HYDROGEN</small>
+                  <h2>Orbital explorer</h2>
+                  <p>Each point samples electron probability |ψ|². Colour shows the sign of the wavefunction.</p>
+                  <div class="orb-options" role="group" aria-label="Orbital">
+                    <button data-state-id="1s">1s</button>
+                    <button data-state-id="2p">2p<sub>z</sub></button>
+                    <button data-state-id="3d" aria-pressed="true">3d<sub>xy</sub></button>
+                    <button data-state-id="4f">4f<sub>xyz</sub></button>
                   </div>
-                  <div class="row-gap">
-                    <button type="button" class="btn btn-primary" id="suite-launch-universe">
-                      Launch 3D Quantum Universe →
-                    </button>
-                    <button type="button" class="btn" id="suite-launch-readme">
-                      Read Technical README
-                    </button>
+                  <output id="orb-info"></output>
+                  <div class="orb-actions">
+                    <button class="btn btn-primary" id="suite-launch-universe">Launch 3D Universe ↗</button>
+                    <button class="btn" id="suite-launch-readme">Docs</button>
                   </div>
                 </div>
-              </div>
-
+                <div class="orb-stage">
+                  <canvas tabindex="0" aria-label="Orbital density. Drag or use arrow keys to rotate."></canvas>
+                  <div class="orb-key">+ψ <span>−ψ</span></div>
+                  <div class="orb-tools">
+                    <button id="orb-play">Pause</button>
+                    <label>Zoom <input type="range" id="orb-zoom" min="65" max="200" value="100"></label>
+                    <button id="orb-reset">Reset</button>
+                  </div>
+                </div>
+              </section>
+              <div class="orb-heading">Quantum modules</div>
               <div class="suite-grid" id="suite-cards-grid"></div>
             </div>
 
@@ -209,6 +209,7 @@
       </div>
     </div>
 
+    <script type="module" src="/src/orbital.mjs"></script>
     <script type="module" src="/src/index.ts"></script>
   </body>
 </html>
